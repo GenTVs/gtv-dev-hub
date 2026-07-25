@@ -4,62 +4,28 @@ Sidebar Component
 =========================
 */
 
-function Sidebar({ currentPage, onNavigate }) {
+import { NavLink } from "react-router";
+
+function Sidebar() {
 	return (
 		<aside className="sidebar">
 			<h3 className="sidebar-title">Dashboard</h3>
 
 			<ul className="sidebar-menu">
 				<li>
-					<a
-						href="#"
-						className={currentPage === "overview" ? "active" : ""}
-						onClick={(e) => {
-							e.preventDefault();
-							onNavigate("overview");
-						}}
-					>
-						Overview
-					</a>
+					<NavLink to="/overview">Overview</NavLink>
 				</li>
 
 				<li>
-					<a
-						href="#"
-						className={currentPage === "projects" ? "active" : ""}
-						onClick={(e) => {
-							e.preventDefault();
-							onNavigate("projects");
-						}}
-					>
-						Projects
-					</a>
+					<NavLink to="/projects">Projects</NavLink>
 				</li>
 
 				<li>
-					<a
-						href="#"
-						className={currentPage === "stars" ? "active" : ""}
-						onClick={(e) => {
-							e.preventDefault();
-							onNavigate("stars");
-						}}
-					>
-						Stars
-					</a>
+					<NavLink to="/stars">Stars</NavLink>
 				</li>
 
 				<li>
-					<a
-						href="#"
-						className={currentPage === "settings" ? "active" : ""}
-						onClick={(e) => {
-							e.preventDefault();
-							onNavigate("settings");
-						}}
-					>
-						Settings
-					</a>
+					<NavLink to="/settings">Settings</NavLink>
 				</li>
 			</ul>
 		</aside>

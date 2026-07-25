@@ -5,14 +5,19 @@ GTV Dev Hub - React App
 */
 
 import { useEffect, useState } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 
 import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import ActivityPanel from "./components/ActivityPanel";
-import ProjectCard from "./components/ProjectCard";
 import ProjectModal from "./components/ProjectModal";
-import ProjectDetail from "./components/ProjectDetail";
 import EditProjectModal from "./components/EditProjectModal";
+
+import OverviewPage from "./pages/OverviewPage";
+import ProjectsPage from "./pages/ProjectsPage";
+import ProjectDetailPage from "./pages/ProjectDetailPage";
+import SimplePage from "./pages/SimplePage";
+import NotFoundPage from "./pages/NotFoundPage";
 
 import { projects as initialProjects } from "./data/projects";
 
@@ -43,13 +48,13 @@ function App() {
 	const [projects, setProjects] = useState(loadProjects);
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [editingProject, setEditingProject] = useState(null);
-	const [selectedProject, setSelectedProject] = useState(null);
-
-	const [currentPage, setCurrentPage] = useState("overview");
 
 	const [searchInput, setSearchInput] = useState("");
 	const [searchQuery, setSearchQuery] = useState("");
 	const [statusFilter, setStatusFilter] = useState("all");
+
+	const location = useLocation();
+	const navigate = useNavigate();
 
 	/*
 	=========================
@@ -60,17 +65,6 @@ function App() {
 	useEffect(() => {
 		localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
 	}, [projects]);
-
-	/*
-	=========================
-	Navigation
-	=========================
-	*/
-
-	function handleNavigate(page) {
-		setCurrentPage(page);
-		setSelectedProject(null);
-	}
 
 	/*
 	=========================
@@ -104,13 +98,10 @@ function App() {
 				return project;
 			});
 		});
-
-		setSelectedProject(updatedProject);
 	}
 
 	function handleSelectProject(project) {
-		setCurrentPage("projects");
-		setSelectedProject(project);
+		navigate(`/project/${project.id}`);
 	}
 
 	/*
@@ -121,8 +112,12 @@ function App() {
 
 	function handleSearchSubmit() {
 		setSearchQuery(searchInput.trim());
-		setCurrentPage("projects");
-		setSelectedProject(null);
+		navigate("/projects");
+	}
+
+	function handleClearSearch() {
+		setSearchInput("");
+		setSearchQuery("");
 	}
 
 	const visibleProjects = projects.filter((project) => {
@@ -142,180 +137,11 @@ function App() {
 		? `Results for "${searchQuery}"`
 		: "All Projects";
 
-	const showSearch = currentPage === "projects" && !selectedProject;
-	
-	/*
-	=========================
-	Render Helpers
-	=========================
-	*/
-
-	function renderProjectGrid(projectList) {
-		if (projectList.length === 0) {
-			return (
-				<div className="empty-state">
-					<h3>No projects found.</h3>
-					<p>Try another search keyword or status filter.</p>
-				</div>
-			);
-		}
-
-		return (
-			<div className="project-grid">
-				{projectList.map((project) => {
-					return (
-						<ProjectCard
-							key={project.id}
-							project={project}
-							onDeleteProject={handleDeleteProject}
-							onSelectProject={handleSelectProject}
-						/>
-					);
-				})}
-			</div>
-		);
-	}
-
-	function renderSimplePage(title) {
-		return (
-			<div className="simple-page">
-				<h1>{title}</h1>
-				<p>This section will be developed in a later phase.</p>
-			</div>
-		);
-	}
-
-	function renderOverviewPage() {
-		return (
-			<>
-				<div className="hero">
-					<h1>Build. Share. Grow.</h1>
-					<p>
-						A developer hub for GTV Community projects, bots, tools,
-						and experiments.
-					</p>
-				</div>
-
-				<div className="section-header">
-					<h2>Featured Projects</h2>
-
-					<button
-						className="primary-btn"
-						onClick={() => setIsModalOpen(true)}
-					>
-						New Project
-					</button>
-				</div>
-
-				{renderProjectGrid(projects)}
-			</>
-		);
-	}
-
-	function renderProjectsPage() {
-		return (
-			<>
-				<div className="section-header">
-					<h2>{sectionTitle}</h2>
-
-					<div className="section-actions">
-						{searchQuery && (
-							<button
-								className="secondary-btn"
-								onClick={() => {
-									setSearchInput("");
-									setSearchQuery("");
-								}}
-							>
-								Clear Search
-							</button>
-						)}
-
-						<button
-							className="primary-btn"
-							onClick={() => setIsModalOpen(true)}
-						>
-							New Project
-						</button>
-					</div>
-				</div>
-
-				<div className="filter-bar">
-					<button
-						className={`filter-btn ${statusFilter === "all" ? "active" : ""}`}
-						onClick={() => setStatusFilter("all")}
-					>
-						All
-					</button>
-
-					<button
-						className={`filter-btn ${statusFilter === "Active" ? "active" : ""}`}
-						onClick={() => setStatusFilter("Active")}
-					>
-						Active
-					</button>
-
-					<button
-						className={`filter-btn ${statusFilter === "Beta" ? "active" : ""}`}
-						onClick={() => setStatusFilter("Beta")}
-					>
-						Beta
-					</button>
-
-					<button
-						className={`filter-btn ${
-							statusFilter === "Planning" ? "active" : ""
-						}`}
-						onClick={() => setStatusFilter("Planning")}
-					>
-						Planning
-					</button>
-				</div>
-
-				{renderProjectGrid(visibleProjects)}
-			</>
-		);
-	}
-
-	function renderContent() {
-		if (selectedProject) {
-			return (
-				<ProjectDetail
-					project={selectedProject}
-					onBack={() => setSelectedProject(null)}
-					onEdit={() => setEditingProject(selectedProject)}
-				/>
-			);
-		}
-
-		if (currentPage === "overview") {
-			return renderOverviewPage();
-		}
-
-		if (currentPage === "projects") {
-			return renderProjectsPage();
-		}
-
-		if (currentPage === "stars") {
-			return renderSimplePage("Starred Projects");
-		}
-
-		if (currentPage === "settings") {
-			return renderSimplePage("Settings");
-		}
-
-		if (currentPage === "profile") {
-			return renderSimplePage("Profile");
-		}
-
-		return renderSimplePage("404");
-	}
+	const showSearch = location.pathname === "/projects";
 
 	return (
 		<div className="app">
 			<Navbar
-				currentPage={currentPage}
-				onNavigate={handleNavigate}
 				showSearch={showSearch}
 				searchValue={searchInput}
 				onSearchChange={setSearchInput}
@@ -323,9 +149,69 @@ function App() {
 			/>
 
 			<main className="main-layout">
-				<Sidebar currentPage={currentPage} onNavigate={handleNavigate} />
+				<Sidebar />
 
-				<section className="content">{renderContent()}</section>
+				<section className="content">
+					<Routes>
+						<Route path="/" element={<Navigate to="/overview" replace />} />
+
+						<Route
+							path="/overview"
+							element={
+								<OverviewPage
+									projects={projects}
+									onOpenCreateModal={() => setIsModalOpen(true)}
+									onDeleteProject={handleDeleteProject}
+									onSelectProject={handleSelectProject}
+								/>
+							}
+						/>
+
+						<Route
+							path="/projects"
+							element={
+								<ProjectsPage
+									projects={visibleProjects}
+									sectionTitle={sectionTitle}
+									searchQuery={searchQuery}
+									statusFilter={statusFilter}
+									onStatusFilterChange={setStatusFilter}
+									onClearSearch={handleClearSearch}
+									onOpenCreateModal={() => setIsModalOpen(true)}
+									onDeleteProject={handleDeleteProject}
+									onSelectProject={handleSelectProject}
+								/>
+							}
+						/>
+
+						<Route
+							path="/project/:projectId"
+							element={
+								<ProjectDetailPage
+									projects={projects}
+									onEditProject={setEditingProject}
+								/>
+							}
+						/>
+
+						<Route
+							path="/stars"
+							element={<SimplePage title="Starred Projects" />}
+						/>
+
+						<Route
+							path="/settings"
+							element={<SimplePage title="Settings" />}
+						/>
+
+						<Route
+							path="/profile"
+							element={<SimplePage title="Profile" />}
+						/>
+
+						<Route path="*" element={<NotFoundPage />} />
+					</Routes>
+				</section>
 
 				<ActivityPanel />
 			</main>

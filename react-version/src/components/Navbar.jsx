@@ -4,14 +4,9 @@ Navbar Component
 =========================
 */
 
-function Navbar({
-	currentPage,
-	onNavigate,
-	showSearch,
-	searchValue,
-	onSearchChange,
-	onSearchSubmit,
-}) {
+import { NavLink } from "react-router";
+
+function Navbar({ showSearch, searchValue, onSearchChange, onSearchSubmit }) {
 	function handleKeyDown(e) {
 		if (e.key === "Enter") {
 			onSearchSubmit();
@@ -38,38 +33,9 @@ function Navbar({
 			</div>
 
 			<div className="nav-right">
-				<a
-					href="#"
-					className={currentPage === "overview" ? "active" : ""}
-					onClick={(e) => {
-						e.preventDefault();
-						onNavigate("overview");
-					}}
-				>
-					Home
-				</a>
-
-				<a
-					href="#"
-					className={currentPage === "projects" ? "active" : ""}
-					onClick={(e) => {
-						e.preventDefault();
-						onNavigate("projects");
-					}}
-				>
-					Explore
-				</a>
-
-				<a
-					href="#"
-					className={currentPage === "profile" ? "active" : ""}
-					onClick={(e) => {
-						e.preventDefault();
-						onNavigate("profile");
-					}}
-				>
-					Profile
-				</a>
+				<NavLink to="/overview">Home</NavLink>
+				<NavLink to="/projects">Explore</NavLink>
+				<NavLink to="/profile">Profile</NavLink>
 			</div>
 		</nav>
 	);
