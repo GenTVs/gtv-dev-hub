@@ -1,99 +1,61 @@
-## Phase 3 Features
+# GTV Dev Hub
 
-Phase 3 rebuilds the GTV Dev Hub frontend using React and Vite.
+GTV Dev Hub is a GitHub-inspired developer dashboard for managing GTV Community projects, bots, tools, and experiments.
 
-- React + Vite project setup
-- Component-based structure
-- Navbar, sidebar, content, and activity panel components
-- Project cards rendered with `.map()`
-- React state using `useState`
-- LocalStorage persistence using `useEffect`
-- Create project modal
-- Edit project modal
-- Delete project feature
-- Search and status filter system
-- Search result title and clear search button
-- Project detail view
-- Basic page navigation using React state
-- Search bar only appears on the Projects page
-- Responsive mobile layout
+The project began as a Vanilla JavaScript prototype, was rebuilt with React and Vite, upgraded with React Router, and now includes a persistent Express and SQLite backend.
 
 ## Current Status
 
-Phase 3 React + Vite rebuild checkpoint is complete.
+**Phase 4B is complete.**
 
-## Next Phase
+The React frontend now supports persistent project CRUD through a REST API:
 
-Phase 4 should continue in a new chat and focus on either:
+```text
+React
+→ Express REST API
+→ SQLite
+```
 
-- React Router and cleaner routing
-- Backend API with Node.js / Express
-- Database with SQLite or PostgreSQL
-- Authentication and user accounts
-- Real project/repository data system
+## Features
 
-## Phase 4A Features
+### React Frontend
 
-Phase 4A upgrades the React version with React Router.
+- React + Vite component architecture
+- `HashRouter` navigation
+- Overview, projects, project detail, stars, settings, profile, and 404 routes
+- Project search and status filters
+- Create and edit project modals
+- Persistent create, read, update, and delete operations
+- Loading, backend-error, and Retry states
+- Human-readable project timestamps
+- Responsive desktop and mobile layouts
+- Configurable API URL through Vite environment variables
 
-- Installed React Router
-- Added `HashRouter` for GitHub Pages-friendly routing
-- Replaced state-based page navigation with real routes
-- Added route URLs:
-	- `/#/overview`
-	- `/#/projects`
-	- `/#/project/:projectId`
-	- `/#/stars`
-	- `/#/settings`
-	- `/#/profile`
-- Updated navbar links with `NavLink`
-- Updated sidebar links with `NavLink`
-- Added project detail route using URL parameters
-- Added 404 fallback route
-- Extracted page components into `src/pages/`
-- Cleaned `App.jsx`
-- Verified production build with `npm run build`
+### Express Backend
 
-## Phase 4A Status
+- Node.js and Express REST API
+- SQLite database using `node:sqlite`
+- Automatic database and table initialization
+- Reusable database seed script
+- Prepared SQLite statements
+- Project data validation
+- CORS support
+- Modular project routes
+- JSON 404 responses
+- Malformed JSON and global server error handling
 
-Phase 4A React Router upgrade is complete.
+## Frontend Routes
 
-## Next Phase
+| Route | Description |
+| --- | --- |
+| `/#/overview` | Main dashboard |
+| `/#/projects` | Searchable and filterable project list |
+| `/#/project/:projectId` | Individual project details |
+| `/#/stars` | Starred projects placeholder |
+| `/#/settings` | Settings placeholder |
+| `/#/profile` | Profile placeholder |
 
-Phase 4B will focus on adding a backend API and database.
-
-Possible stack:
-
-- Node.js
-- Express
-- SQLite first
-- PostgreSQL later
-- REST API routes
-- Real project data from a database
-
-## Phase 4B Features
-
-Phase 4B adds a persistent backend API and SQLite database to the React application.
-
-- Added a Node.js and Express backend inside `server/`
-- Added a file-backed SQLite database using `node:sqlite`
-- Added automatic database and `projects` table initialization
-- Added a reusable database seed script
-- Added REST API project routes
-- Added project data validation
-- Added prepared SQLite statements
-- Added CORS support for the React frontend
-- Added JSON responses for unknown API routes
-- Added global handling for malformed JSON and unexpected server errors
-- Moved project routes into `src/routes/projectsRoutes.js`
-- Connected the React frontend to the backend API
-- Replaced project mock data and LocalStorage persistence with SQLite
-- Connected create, read, update, and delete operations
-- Added loading, backend-error, and Retry states
-- Added human-readable project timestamps
-- Added Vite environment-variable support for the API URL
-
-## Phase 4B REST API
+## REST API
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
@@ -104,7 +66,7 @@ Phase 4B adds a persistent backend API and SQLite database to the React applicat
 | `PUT` | `/api/projects/:projectId` | Update a project |
 | `DELETE` | `/api/projects/:projectId` | Delete a project |
 
-## Phase 4B Project Structure
+## Project Structure
 
 ```text
 gtv-dev-hub/
@@ -127,3 +89,90 @@ gtv-dev-hub/
 │   └── package.json
 ├── src/
 └── README.md
+```
+
+The original Vanilla JavaScript version remains in the repository root, while the current React application is inside `react-version/`.
+
+## Getting Started
+
+The project was developed with Node.js `v24.3.0`. Use a recent Node.js version that supports `node:sqlite`.
+
+### 1. Clone the Repository
+
+```cmd
+git clone https://github.com/GenTVs/gtv-dev-hub.git
+cd gtv-dev-hub
+```
+
+### 2. Start the Backend
+
+```cmd
+cd server
+npm install
+npm run seed
+npm run dev
+```
+
+The API runs at:
+
+```text
+http://localhost:3000
+```
+
+### 3. Start the React Frontend
+
+Open a second terminal from the repository root:
+
+```cmd
+cd react-version
+npm install
+copy .env.example .env.development
+npm run dev
+```
+
+The frontend normally runs at:
+
+```text
+http://localhost:5173
+```
+
+The local environment file should contain:
+
+```env
+VITE_API_BASE_URL=http://localhost:3000/api
+```
+
+## Available Scripts
+
+### Backend
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the API with automatic restart |
+| `npm start` | Start the API normally |
+| `npm run seed` | Insert the starter projects into an empty database |
+
+### React Frontend
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Create a production build |
+| `npm run preview` | Preview the production build locally |
+
+## Project Evolution
+
+- **Phase 1** - Vanilla JavaScript frontend prototype
+- **Phase 2** - Vanilla JavaScript architecture refactor
+- **Phase 3** - React + Vite rebuild
+- **Phase 4A** - React Router and HashRouter upgrade
+- **Phase 4B** - Express REST API, SQLite database, and persistent frontend CRUD
+
+## Possible Next Steps
+
+- Authentication and user accounts
+- User-owned projects and permissions
+- Automated API and frontend tests
+- PostgreSQL migration
+- Backend and frontend deployment
+- Improved form validation and notifications
