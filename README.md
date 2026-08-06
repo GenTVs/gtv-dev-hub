@@ -70,3 +70,60 @@ Possible stack:
 - PostgreSQL later
 - REST API routes
 - Real project data from a database
+
+## Phase 4B Features
+
+Phase 4B adds a persistent backend API and SQLite database to the React application.
+
+- Added a Node.js and Express backend inside `server/`
+- Added a file-backed SQLite database using `node:sqlite`
+- Added automatic database and `projects` table initialization
+- Added a reusable database seed script
+- Added REST API project routes
+- Added project data validation
+- Added prepared SQLite statements
+- Added CORS support for the React frontend
+- Added JSON responses for unknown API routes
+- Added global handling for malformed JSON and unexpected server errors
+- Moved project routes into `src/routes/projectsRoutes.js`
+- Connected the React frontend to the backend API
+- Replaced project mock data and LocalStorage persistence with SQLite
+- Connected create, read, update, and delete operations
+- Added loading, backend-error, and Retry states
+- Added human-readable project timestamps
+- Added Vite environment-variable support for the API URL
+
+## Phase 4B REST API
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Check API health |
+| `GET` | `/api/projects` | Retrieve all projects |
+| `GET` | `/api/projects/:projectId` | Retrieve one project |
+| `POST` | `/api/projects` | Create a project |
+| `PUT` | `/api/projects/:projectId` | Update a project |
+| `DELETE` | `/api/projects/:projectId` | Delete a project |
+
+## Phase 4B Project Structure
+
+```text
+gtv-dev-hub/
+├── react-version/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── utils/
+│   ├── .env.example
+│   └── package.json
+├── server/
+│   ├── data/
+│   ├── src/
+│   │   ├── routes/
+│   │   │   └── projectsRoutes.js
+│   │   ├── database.js
+│   │   ├── seed.js
+│   │   └── server.js
+│   └── package.json
+├── src/
+└── README.md

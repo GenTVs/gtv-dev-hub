@@ -19,33 +19,18 @@ import ProjectDetailPage from "./pages/ProjectDetailPage";
 import SimplePage from "./pages/SimplePage";
 import NotFoundPage from "./pages/NotFoundPage";
 
-import { projects as initialProjects } from "./data/projects";
-
-const STORAGE_KEY = "gtv-dev-hub-react-projects";
-
-/*
-=========================
-Load Projects
-=========================
-*/
-
-function loadProjects() {
-	const savedProjects = localStorage.getItem(STORAGE_KEY);
-
-	if (!savedProjects) {
-		return initialProjects;
-	}
-
-	try {
-		return JSON.parse(savedProjects);
-	} catch (error) {
-		console.error("Failed to load projects:", error);
-		return initialProjects;
-	}
-}
+import {
+	createProject,
+	deleteProject as deleteProjectFromApi,
+	getProjects,
+	updateProject as updateProjectFromApi,
+} from "./services/projectsApi";
 
 function App() {
-	const [projects, setProjects] = useState(loadProjects);
+	const [projects, setProjects] = useState([]);
+	const [isLoading, setIsLoading] = useState(true);
+	const [loadError, setLoadError] = useState("");
+	const [loadAttempt, setLoadAttempt] = useState(0);
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [editingProject, setEditingProject] = useState(null);
 
@@ -58,13 +43,33 @@ function App() {
 
 	/*
 	=========================
-	Save Projects
+	Load Projects From API
 	=========================
 	*/
 
 	useEffect(() => {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
-	}, [projects]);
+		async function loadProjectsFromApi() {
+			setIsLoading(true);
+			setLoadError("");
+
+			try {
+				const projectData = await getProjects();
+
+				setProjects(projectData);
+			} catch (error) {
+				console.error("Failed to load projects from API:", error);
+				setLoadError("Unable to connect to the backend API.");
+			} finally {
+				setIsLoading(false);
+			}
+		}
+
+		loadProjectsFromApi();
+	}, [loadAttempt]);
+
+	function handleRetryProjects() {
+		setLoadAttempt((currentAttempt) => currentAttempt + 1);
+	}
 
 	/*
 	=========================
@@ -72,32 +77,57 @@ function App() {
 	=========================
 	*/
 
-	function handleCreateProject(newProject) {
-		setProjects((currentProjects) => {
-			return [newProject, ...currentProjects];
-		});
+	async function handleCreateProject(projectData) {
+		try {
+			const createdProject = await createProject(projectData);
+
+			setProjects((currentProjects) => [createdProject, ...currentProjects]);
+			setIsModalOpen(false);
+		} catch (error) {
+			console.error("Failed to create project through API:", error);
+			alert(error.message);
+		}
 	}
 
-	function handleDeleteProject(projectId) {
+	async function handleDeleteProject(projectId) {
 		const confirmed = window.confirm("Are you sure you want to delete this project?");
 
-		if (!confirmed) return;
+		if (!confirmed) {
+			return;
+		}
 
-		setProjects((currentProjects) => {
-			return currentProjects.filter((project) => project.id !== projectId);
-		});
+		try {
+			await deleteProjectFromApi(projectId);
+
+			setProjects((currentProjects) => currentProjects.filter((project) => project.id !== projectId));
+
+			if (location.pathname === `/project/${projectId}`) {
+				navigate("/projects");
+			}
+		} catch (error) {
+			console.error("Failed to delete project through API:", error);
+			alert(error.message);
+		}
 	}
 
-	function handleUpdateProject(updatedProject) {
-		setProjects((currentProjects) => {
-			return currentProjects.map((project) => {
-				if (project.id === updatedProject.id) {
-					return updatedProject;
-				}
-
-				return project;
+	async function handleUpdateProject(updatedProject) {
+		try {
+			const savedProject = await updateProjectFromApi(updatedProject.id, {
+				name: updatedProject.name,
+				description: updatedProject.description,
+				language: updatedProject.language,
+				status: updatedProject.status,
+				visibility: updatedProject.visibility,
+				stars: updatedProject.stars,
+				forks: updatedProject.forks
 			});
-		});
+
+			setProjects((currentProjects) => [savedProject, ...currentProjects.filter((project) => project.id !== savedProject.id)]);
+			setEditingProject(null);
+		} catch (error) {
+			console.error("Failed to update project through API:", error);
+			alert(error.message);
+		}
 	}
 
 	function handleSelectProject(project) {
@@ -151,67 +181,74 @@ function App() {
 			<main className="main-layout">
 				<Sidebar />
 
-				<section className="content">
-					<Routes>
-						<Route path="/" element={<Navigate to="/overview" replace />} />
+				{isLoading ? (
+					<section className="content">
+						<div className="api-state">
+							<h2>Loading projects...</h2>
+							<p>Please wait while GTV Dev Hub connects to the backend API.</p>
+						</div>
+					</section>
+				) : loadError ? (
+					<section className="content">
+						<div className="api-state api-state-error">
+							<h2>Backend connection failed</h2>
+							<p>{loadError}</p>
+							<button className="primary-btn" onClick={handleRetryProjects}>
+								Retry
+							</button>
+						</div>
+					</section>
+				) : (
+					<section className="content">
+						<Routes>
+							<Route path="/" element={<Navigate to="/overview" replace />} />
 
-						<Route
-							path="/overview"
-							element={
-								<OverviewPage
-									projects={projects}
-									onOpenCreateModal={() => setIsModalOpen(true)}
-									onDeleteProject={handleDeleteProject}
-									onSelectProject={handleSelectProject}
-								/>
-							}
-						/>
+							<Route
+								path="/overview"
+								element={
+									<OverviewPage
+										projects={projects}
+										onOpenCreateModal={() => setIsModalOpen(true)}
+										onDeleteProject={handleDeleteProject}
+										onSelectProject={handleSelectProject}
+									/>
+								}
+							/>
 
-						<Route
-							path="/projects"
-							element={
-								<ProjectsPage
-									projects={visibleProjects}
-									sectionTitle={sectionTitle}
-									searchQuery={searchQuery}
-									statusFilter={statusFilter}
-									onStatusFilterChange={setStatusFilter}
-									onClearSearch={handleClearSearch}
-									onOpenCreateModal={() => setIsModalOpen(true)}
-									onDeleteProject={handleDeleteProject}
-									onSelectProject={handleSelectProject}
-								/>
-							}
-						/>
+							<Route
+								path="/projects"
+								element={
+									<ProjectsPage
+										projects={visibleProjects}
+										sectionTitle={sectionTitle}
+										searchQuery={searchQuery}
+										statusFilter={statusFilter}
+										onStatusFilterChange={setStatusFilter}
+										onClearSearch={handleClearSearch}
+										onOpenCreateModal={() => setIsModalOpen(true)}
+										onDeleteProject={handleDeleteProject}
+										onSelectProject={handleSelectProject}
+									/>
+								}
+							/>
 
-						<Route
-							path="/project/:projectId"
-							element={
-								<ProjectDetailPage
-									projects={projects}
-									onEditProject={setEditingProject}
-								/>
-							}
-						/>
+							<Route
+								path="/project/:projectId"
+								element={
+									<ProjectDetailPage
+										projects={projects}
+										onEditProject={setEditingProject}
+									/>
+								}
+							/>
 
-						<Route
-							path="/stars"
-							element={<SimplePage title="Starred Projects" />}
-						/>
-
-						<Route
-							path="/settings"
-							element={<SimplePage title="Settings" />}
-						/>
-
-						<Route
-							path="/profile"
-							element={<SimplePage title="Profile" />}
-						/>
-
-						<Route path="*" element={<NotFoundPage />} />
-					</Routes>
-				</section>
+							<Route path="/stars" element={<SimplePage title="Starred Projects" />} />
+							<Route path="/settings" element={<SimplePage title="Settings" />} />
+							<Route path="/profile" element={<SimplePage title="Profile" />} />
+							<Route path="*" element={<NotFoundPage />} />
+						</Routes>
+					</section>
+				)}
 
 				<ActivityPanel />
 			</main>

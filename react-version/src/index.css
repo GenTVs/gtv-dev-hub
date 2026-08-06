@@ -737,3 +737,40 @@ Active Navigation Links
 	color: var(--text-main);
 	font-weight: 700;
 }
+
+/*
+=========================
+API State
+=========================
+*/
+
+.api-state {
+	min-height: 320px;
+	padding: 48px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	text-align: center;
+	background: #161b22;
+	border: 1px solid #30363d;
+	border-radius: 14px;
+}
+
+.api-state h2 {
+	margin: 0;
+}
+
+.api-state p {
+	margin: 0;
+	color: #8b949e;
+}
+
+.api-state .primary-btn {
+	margin-top: 12px;
+}
+
+.api-state-error {
+	border-color: #8e3338;
+}

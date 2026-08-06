@@ -4,6 +4,8 @@ Project Card Component
 =========================
 */
 
+import { formatUpdatedAt } from "../utils/formatUpdatedAt";
+
 function ProjectCard({ project, onDeleteProject, onSelectProject }) {
 	return (
 		<div className="project-card" onClick={() => onSelectProject(project)}>
@@ -22,7 +24,7 @@ function ProjectCard({ project, onDeleteProject, onSelectProject }) {
 					{project.status}
 				</span>
 
-				<span className="updated-text">{project.updatedAt}</span>
+				<span className="updated-text">{formatUpdatedAt(project.updatedAt)}</span>
 			</div>
 
 			<div className="project-meta">
