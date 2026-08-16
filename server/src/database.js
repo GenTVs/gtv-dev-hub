@@ -8,16 +8,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
 
-const dataDirectory = path.join(__dirname, "..", "data");
+const defaultDataDirectory = path.join(__dirname, "..", "data");
 
-fs.mkdirSync(dataDirectory, {
-	recursive: true,
-});
+const databasePath = process.env.DATABASE_PATH || path.join(defaultDataDirectory, "gtv-dev-hub.db");
 
-const databasePath = path.join(
-	dataDirectory,
-	"gtv-dev-hub.db"
-);
+if (databasePath !== ":memory:") {
+	fs.mkdirSync(path.dirname(databasePath), {
+		recursive: true,
+	});
+}
 
 const database = new DatabaseSync(databasePath);
 
