@@ -6,7 +6,7 @@ The project began as a Vanilla JavaScript prototype, was rebuilt with React and 
 
 ## Current Status
 
-**Phase 4B is complete.**
+**Phase 4C is complete.**
 
 The React frontend now supports persistent project CRUD through a REST API:
 
@@ -151,6 +151,7 @@ VITE_API_BASE_URL=http://localhost:3000/api
 | `npm run dev` | Start the API with automatic restart |
 | `npm start` | Start the API normally |
 | `npm run seed` | Insert the starter projects into an empty database |
+| `npm test` | Run the automated API test suite |
 
 ### React Frontend
 
@@ -160,6 +161,28 @@ VITE_API_BASE_URL=http://localhost:3000/api
 | `npm run build` | Create a production build |
 | `npm run preview` | Preview the production build locally |
 
+## Automated Testing
+
+The Express API includes automated integration tests using Node.js's built-in test runner, Supertest, and an isolated in-memory SQLite database.
+
+The test suite covers:
+
+- API health checks
+- Project listing and retrieval
+- Missing and invalid project IDs
+- Unknown API routes
+- Project validation
+- Full create, read, update, and delete lifecycle
+- Malformed JSON requests
+- Invalid status and visibility values
+- Invalid star and fork counts
+
+Run the test suite from the `server/` folder:
+
+```cmd
+npm test
+```
+
 ## Project Evolution
 
 - **Phase 1** - Vanilla JavaScript frontend prototype
@@ -167,6 +190,7 @@ VITE_API_BASE_URL=http://localhost:3000/api
 - **Phase 3** - React + Vite rebuild
 - **Phase 4A** - React Router and HashRouter upgrade
 - **Phase 4B** - Express REST API, SQLite database, and persistent frontend CRUD
+- **Phase 4C** - Automated REST API testing with `node:test`, Supertest, and in-memory SQLite
 
 ## Possible Next Steps
 
