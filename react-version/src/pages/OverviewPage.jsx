@@ -8,6 +8,7 @@ import ProjectGrid from "../components/ProjectGrid";
 
 function OverviewPage({
 	projects,
+	currentUser,
 	onOpenCreateModal,
 	onDeleteProject,
 	onSelectProject,
@@ -31,6 +32,7 @@ function OverviewPage({
 
 			<ProjectGrid
 				projects={projects}
+				currentUser={currentUser}
 				onDeleteProject={onDeleteProject}
 				onSelectProject={onSelectProject}
 			/>

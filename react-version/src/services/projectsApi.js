@@ -1,4 +1,21 @@
+import { getAuthToken } from "../utils/authStorage";
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api";
+
+function createRequestHeaders(includeJson = false) {
+	const headers = {};
+	const token = getAuthToken();
+
+	if (includeJson) {
+		headers["Content-Type"] = "application/json";
+	}
+
+	if (token) {
+		headers.Authorization = `Bearer ${token}`;
+	}
+
+	return headers;
+}
 
 async function handleResponse(response) {
 	const data = await response.json();
@@ -11,13 +28,17 @@ async function handleResponse(response) {
 }
 
 export async function getProjects() {
-	const response = await fetch(`${API_BASE_URL}/projects`);
+	const response = await fetch(`${API_BASE_URL}/projects`, {
+		headers: createRequestHeaders(),
+	});
 
 	return handleResponse(response);
 }
 
 export async function getProjectById(projectId) {
-	const response = await fetch(`${API_BASE_URL}/projects/${projectId}`);
+	const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
+		headers: createRequestHeaders(),
+	});
 
 	return handleResponse(response);
 }
@@ -25,9 +46,7 @@ export async function getProjectById(projectId) {
 export async function createProject(projectData) {
 	const response = await fetch(`${API_BASE_URL}/projects`, {
 		method: "POST",
-		headers: {
-			"Content-Type": "application/json",
-		},
+		headers: createRequestHeaders(true),
 		body: JSON.stringify(projectData),
 	});
 
@@ -37,9 +56,7 @@ export async function createProject(projectData) {
 export async function updateProject(projectId, projectData) {
 	const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
 		method: "PUT",
-		headers: {
-			"Content-Type": "application/json",
-		},
+		headers: createRequestHeaders(true),
 		body: JSON.stringify(projectData),
 	});
 
@@ -49,6 +66,7 @@ export async function updateProject(projectId, projectData) {
 export async function deleteProject(projectId) {
 	const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
 		method: "DELETE",
+		headers: createRequestHeaders(),
 	});
 
 	return handleResponse(response);

@@ -19,6 +19,14 @@ import ProjectDetailPage from "./pages/ProjectDetailPage";
 import SimplePage from "./pages/SimplePage";
 import NotFoundPage from "./pages/NotFoundPage";
 
+import ProtectedRoute from "./components/ProtectedRoute";
+
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import ProfilePage from "./pages/ProfilePage";
+
+import { useAuth } from "./context/AuthContext";
+
 import {
 	createProject,
 	deleteProject as deleteProjectFromApi,
@@ -41,6 +49,8 @@ function App() {
 	const location = useLocation();
 	const navigate = useNavigate();
 
+	const { user, isAuthLoading, logout } = useAuth();
+
 	/*
 	=========================
 	Load Projects From API
@@ -48,6 +58,10 @@ function App() {
 	*/
 
 	useEffect(() => {
+		if (isAuthLoading) {
+			return;
+		}
+		
 		async function loadProjectsFromApi() {
 			setIsLoading(true);
 			setLoadError("");
@@ -65,10 +79,38 @@ function App() {
 		}
 
 		loadProjectsFromApi();
-	}, [loadAttempt]);
+	}, [loadAttempt, isAuthLoading, user?.id]);
 
 	function handleRetryProjects() {
 		setLoadAttempt((currentAttempt) => currentAttempt + 1);
+	}
+
+	/*
+	=========================
+	create-auth protection
+	=========================
+	*/
+
+	function handleOpenCreateModal() {
+		if (!user) {
+			navigate("/login");
+			return;
+		}
+
+		setIsModalOpen(true);
+	}
+
+	/*
+	=========================
+	logout
+	=========================
+	*/
+
+	function handleLogout() {
+		logout();
+		setIsModalOpen(false);
+		setEditingProject(null);
+		navigate("/overview");
 	}
 
 	/*
@@ -176,6 +218,8 @@ function App() {
 				searchValue={searchInput}
 				onSearchChange={setSearchInput}
 				onSearchSubmit={handleSearchSubmit}
+				user={user}
+				onLogout={handleLogout}
 			/>
 
 			<main className="main-layout">
@@ -208,9 +252,10 @@ function App() {
 								element={
 									<OverviewPage
 										projects={projects}
-										onOpenCreateModal={() => setIsModalOpen(true)}
+										onOpenCreateModal={handleOpenCreateModal}
 										onDeleteProject={handleDeleteProject}
 										onSelectProject={handleSelectProject}
+										currentUser={user}
 									/>
 								}
 							/>
@@ -225,9 +270,10 @@ function App() {
 										statusFilter={statusFilter}
 										onStatusFilterChange={setStatusFilter}
 										onClearSearch={handleClearSearch}
-										onOpenCreateModal={() => setIsModalOpen(true)}
+										onOpenCreateModal={handleOpenCreateModal}
 										onDeleteProject={handleDeleteProject}
 										onSelectProject={handleSelectProject}
+										currentUser={user}
 									/>
 								}
 							/>
@@ -238,13 +284,26 @@ function App() {
 									<ProjectDetailPage
 										projects={projects}
 										onEditProject={setEditingProject}
+										currentUser={user}
 									/>
 								}
 							/>
 
 							<Route path="/stars" element={<SimplePage title="Starred Projects" />} />
 							<Route path="/settings" element={<SimplePage title="Settings" />} />
-							<Route path="/profile" element={<SimplePage title="Profile" />} />
+
+							<Route
+								path="/profile"
+								element={
+									<ProtectedRoute>
+										<ProfilePage />
+									</ProtectedRoute>
+								}
+							/>
+
+							<Route path="/login" element={<LoginPage />} />
+							<Route path="/register" element={<RegisterPage />} />
+
 							<Route path="*" element={<NotFoundPage />} />
 						</Routes>
 					</section>

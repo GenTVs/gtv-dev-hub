@@ -8,6 +8,7 @@ import ProjectGrid from "../components/ProjectGrid";
 
 function ProjectsPage({
 	projects,
+	currentUser,
 	sectionTitle,
 	searchQuery,
 	statusFilter,
@@ -67,6 +68,7 @@ function ProjectsPage({
 
 			<ProjectGrid
 				projects={projects}
+				currentUser={currentUser}
 				onDeleteProject={onDeleteProject}
 				onSelectProject={onSelectProject}
 			/>

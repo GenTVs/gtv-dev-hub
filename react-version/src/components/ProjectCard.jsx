@@ -6,7 +6,9 @@ Project Card Component
 
 import { formatUpdatedAt } from "../utils/formatUpdatedAt";
 
-function ProjectCard({ project, onDeleteProject, onSelectProject }) {
+function ProjectCard({ project, currentUser, onDeleteProject, onSelectProject }) {
+	const isOwner = project.ownerId !== null && project.ownerId === currentUser?.id;
+
 	return (
 		<div className="project-card" onClick={() => onSelectProject(project)}>
 			<div className="project-header">
@@ -18,6 +20,10 @@ function ProjectCard({ project, onDeleteProject, onSelectProject }) {
 			</div>
 
 			<p className="project-desc">{project.description}</p>
+
+			<p className="project-owner">
+				{project.ownerUsername ? `Owner: ${project.ownerUsername}` : "Legacy project"}
+			</p>
 
 			<div className="project-status">
 				<span className={`status-badge ${project.status.toLowerCase()}`}>
@@ -33,15 +39,17 @@ function ProjectCard({ project, onDeleteProject, onSelectProject }) {
 				<span>🍴 {project.forks}</span>
 			</div>
 
-			<button
-				className="delete-project-btn"
-				onClick={(e) => {
-					e.stopPropagation();
-					onDeleteProject(project.id);
-				}}
-			>
-				Delete
-			</button>
+			{isOwner && (
+				<button
+					className="delete-project-btn"
+					onClick={(e) => {
+						e.stopPropagation();
+						onDeleteProject(project.id);
+					}}
+				>
+					Delete
+				</button>
+			)}
 		</div>
 	);
 }

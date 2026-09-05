@@ -6,7 +6,14 @@ Navbar Component
 
 import { NavLink } from "react-router";
 
-function Navbar({ showSearch, searchValue, onSearchChange, onSearchSubmit }) {
+function Navbar({
+	showSearch,
+	searchValue,
+	onSearchChange,
+	onSearchSubmit,
+	user,
+	onLogout,
+}) {
 	function handleKeyDown(e) {
 		if (e.key === "Enter") {
 			onSearchSubmit();
@@ -35,7 +42,21 @@ function Navbar({ showSearch, searchValue, onSearchChange, onSearchSubmit }) {
 			<div className="nav-right">
 				<NavLink to="/overview">Home</NavLink>
 				<NavLink to="/projects">Explore</NavLink>
-				<NavLink to="/profile">Profile</NavLink>
+
+				{user ? (
+					<>
+						<NavLink to="/profile">{user.username}</NavLink>
+
+						<button className="nav-link-button" onClick={onLogout}>
+							Logout
+						</button>
+					</>
+				) : (
+					<>
+						<NavLink to="/login">Login</NavLink>
+						<NavLink to="/register">Register</NavLink>
+					</>
+				)}
 			</div>
 		</nav>
 	);

@@ -20,6 +20,8 @@ if (databasePath !== ":memory:") {
 
 const database = new DatabaseSync(databasePath);
 
+database.exec("PRAGMA foreign_keys = ON;");
+
 /*
 =========================
 Initialize Database
@@ -28,6 +30,14 @@ Initialize Database
 
 function initializeDatabase() {
 	database.exec(`
+		CREATE TABLE IF NOT EXISTS users (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+			email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+			password_hash TEXT NOT NULL,
+			created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+		) STRICT;
+		 
 		CREATE TABLE IF NOT EXISTS projects (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL,
@@ -37,8 +47,27 @@ function initializeDatabase() {
 			visibility TEXT NOT NULL,
 			stars INTEGER NOT NULL DEFAULT 0,
 			forks INTEGER NOT NULL DEFAULT 0,
+			owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
 			updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 		) STRICT;
+	`);
+
+	const projectColumns = database.prepare("PRAGMA table_info(projects)").all();
+
+	const hasOwnerId = projectColumns.some((column) => column.name === "owner_id");
+
+	if (!hasOwnerId) {
+		database.exec(`
+			ALTER TABLE projects
+			ADD COLUMN owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
+		`);
+
+		console.log("Database migration applied: projects.owner_id added.");
+	}
+
+	database.exec(`
+		CREATE INDEX IF NOT EXISTS idx_projects_owner_id
+		ON projects(owner_id);
 	`);
 
 	console.log("SQLite database initialized.");

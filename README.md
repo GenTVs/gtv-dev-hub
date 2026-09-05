@@ -6,15 +6,9 @@ The project began as a Vanilla JavaScript prototype, was rebuilt with React and 
 
 ## Current Status
 
-**Phase 4C is complete.**
+**Phase 5 is complete.**
 
-The React frontend now supports persistent project CRUD through a REST API:
-
-```text
-React
-→ Express REST API
-→ SQLite
-```
+GTV Dev Hub now supports authenticated users, persistent login, project ownership, Public and Private projects, and owner-only project modification.
 
 ## Features
 
@@ -44,6 +38,18 @@ React
 - JSON 404 responses
 - Malformed JSON and global server error handling
 
+### Authentication and Ownership
+
+- User registration and login
+- Secure password hashing with scrypt
+- JWT authentication
+- Persistent frontend login
+- Protected profile route
+- User-owned projects
+- Public and Private project visibility
+- Owner-only project updates and deletion
+- Legacy projects preserved as read-only data
+
 ## Frontend Routes
 
 | Route | Description |
@@ -65,6 +71,9 @@ React
 | `POST` | `/api/projects` | Create a project |
 | `PUT` | `/api/projects/:projectId` | Update a project |
 | `DELETE` | `/api/projects/:projectId` | Delete a project |
+| `POST` | `/api/auth/register` | Register a user |
+| `POST` | `/api/auth/login` | Log in |
+| `GET` | `/api/auth/me` | Retrieve the authenticated user |
 
 ## Project Structure
 
@@ -176,6 +185,14 @@ The test suite covers:
 - Malformed JSON requests
 - Invalid status and visibility values
 - Invalid star and fork counts
+- Authentication lifecycle
+- Registration validation
+- Login validation
+- Project ownership
+- Private prject visibility
+- Unauthorized project mutations
+- Legacy project protection
+- Password-hash response protection
 
 Run the test suite from the `server/` folder:
 
@@ -191,12 +208,11 @@ npm test
 - **Phase 4A** - React Router and HashRouter upgrade
 - **Phase 4B** - Express REST API, SQLite database, and persistent frontend CRUD
 - **Phase 4C** - Automated REST API testing with `node:test`, Supertest, and in-memory SQLite
+- **Phase 5** - Authentication, persistent user sessions, project ownership, and Private/Public permissions
 
 ## Possible Next Steps
 
-- Authentication and user accounts
-- User-owned projects and permissions
-- Automated API and frontend tests
+- Automated frontend tests
 - PostgreSQL migration
 - Backend and frontend deployment
 - Improved form validation and notifications

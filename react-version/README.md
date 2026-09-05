@@ -13,6 +13,12 @@ This folder contains the React + Vite frontend for GTV Dev Hub.
 - Loading, error, and Retry states
 - Human-readable project timestamps
 - Configurable backend URL through Vite environment variables
+- Login and registration pages
+- Persistent authentication
+- Protected profile page
+- Ownership-aware project controls
+- Public and Private projects
+- Automatic project refresh after login/logout
 
 ## Development
 

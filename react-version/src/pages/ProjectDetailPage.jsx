@@ -9,7 +9,7 @@ import { useNavigate, useParams } from "react-router";
 import ProjectDetail from "../components/ProjectDetail";
 import SimplePage from "./SimplePage";
 
-function ProjectDetailPage({ projects, onEditProject }) {
+function ProjectDetailPage({ projects, currentUser, onEditProject }) {
 	const { projectId } = useParams();
 	const navigate = useNavigate();
 
@@ -24,6 +24,7 @@ function ProjectDetailPage({ projects, onEditProject }) {
 	return (
 		<ProjectDetail
 			project={selectedProject}
+			currentUser={currentUser}
 			onBack={() => navigate("/projects")}
 			onEdit={() => onEditProject(selectedProject)}
 		/>

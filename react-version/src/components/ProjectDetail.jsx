@@ -4,12 +4,18 @@ Project Detail Component
 =========================
 */
 
-function ProjectDetail({ project, onBack, onEdit }) {
+function ProjectDetail({ project, currentUser, onBack, onEdit }) {
+	const isOwner = project.ownerId !== null && project.ownerId === currentUser?.id;
+
 	return (
 		<div className="project-detail">
 			<h1>{project.name}</h1>
 
 			<p>{project.description}</p>
+
+			<p className="project-owner">
+				{project.ownerUsername ? `Owner: ${project.ownerUsername}` : "Legacy project"}
+			</p>
 
 			<div className="project-status">
 				<span className={`status-badge ${project.status.toLowerCase()}`}>
@@ -26,9 +32,11 @@ function ProjectDetail({ project, onBack, onEdit }) {
 			</div>
 
 			<div className="detail-actions">
-				<button className="primary-btn" onClick={onEdit}>
-					Edit Project
-				</button>
+				{isOwner && (
+					<button className="primary-btn" onClick={onEdit}>
+						Edit Project
+					</button>
+				)}
 
 				<button className="secondary-btn back-btn" onClick={onBack}>
 					Back to Projects

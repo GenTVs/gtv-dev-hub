@@ -10,6 +10,8 @@ const projectsRoutes = require("./routes/projectsRoutes");
 
 const app = express();
 
+const authRoutes = require("./routes/authRoutes");
+
 /*
 =========================
 Middleware
@@ -44,6 +46,7 @@ API Routes
 =========================
 */
 
+app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectsRoutes);
 
 /*

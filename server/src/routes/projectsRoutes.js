@@ -6,8 +6,37 @@ Project Routes
 
 const express = require("express");
 const { database } = require("../database");
+const { authenticate, optionalAuthenticate } = require("../middleware/authenticate");
 
 const router = express.Router();
+
+const PROJECT_SELECT = `
+	SELECT
+		p.id,
+		p.name,
+		p.description,
+		p.language,
+		p.status,
+		p.visibility,
+		p.stars,
+		p.forks,
+		p.owner_id AS "ownerId",
+		u.username AS "ownerUsername",
+		p.updated_at AS "updatedAt"
+	FROM projects AS p
+	LEFT JOIN users AS u ON u.id = p.owner_id
+`;
+
+function getProjectById(projectId) {
+	return database.prepare(`
+		${PROJECT_SELECT}
+		WHERE p.id = ?
+	`).get(projectId);
+}
+
+function canViewProject(project, user) {
+	return project.ownerId === null || project.visibility === "Public" || project.ownerId === user?.id;
+}
 
 /*
 =========================
@@ -15,22 +44,28 @@ Get All Projects
 =========================
 */
 
-router.get("/", (req, res) => {
+router.get("/", optionalAuthenticate, (req, res) => {
 	try {
-		const projects = database.prepare(`
-			SELECT
-				id,
-				name,
-				description,
-				language,
-				status,
-				visibility,
-				stars,
-				forks,
-				updated_at AS "updatedAt"
-			FROM projects
-			ORDER BY updated_at DESC, id DESC
-		`).all();
+		let projects;
+
+		if (req.user) {
+			projects = database.prepare(`
+				${PROJECT_SELECT}
+				WHERE
+					p.owner_id IS NULL
+					OR p.visibility = 'Public'
+					OR p.owner_id = ?
+				ORDER BY p.updated_at DESC, p.id DESC
+			`).all(req.user.id);
+		} else {
+			projects = database.prepare(`
+				${PROJECT_SELECT}
+				WHERE
+					p.owner_id IS NULL
+					OR p.visibility = 'Public'
+				ORDER BY p.updated_at DESC, p.id DESC
+			`).all();
+		}
 
 		res.json(projects);
 	} catch (error) {
@@ -48,7 +83,7 @@ Get Project By ID
 =========================
 */
 
-router.get("/:projectId", (req, res) => {
+router.get("/:projectId", optionalAuthenticate, (req, res) => {
 	try {
 		const projectId = Number(req.params.projectId);
 
@@ -58,22 +93,9 @@ router.get("/:projectId", (req, res) => {
 			});
 		}
 
-		const project = database.prepare(`
-			SELECT
-				id,
-				name,
-				description,
-				language,
-				status,
-				visibility,
-				stars,
-				forks,
-				updated_at AS "updatedAt"
-			FROM projects
-			WHERE id = ?
-		`).get(projectId);
+		const project = getProjectById(projectId);
 
-		if (!project) {
+		if (!project || !canViewProject(project, req.user)) {
 			return res.status(404).json({
 				message: "Project not found.",
 			});
@@ -95,7 +117,7 @@ Create Project
 =========================
 */
 
-router.post("/", (req, res) => {
+router.post("/", authenticate, (req, res) => {
 	try {
 		const {
 			name,
@@ -161,9 +183,10 @@ router.post("/", (req, res) => {
 				visibility,
 				stars,
 				forks,
+				owner_id,
 				updated_at
 			)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		`).run(
 			trimmedName,
 			trimmedDescription,
@@ -172,23 +195,11 @@ router.post("/", (req, res) => {
 			visibility,
 			stars,
 			forks,
+			req.user.id,
 			updatedAt
 		);
 
-		const newProject = database.prepare(`
-			SELECT
-				id,
-				name,
-				description,
-				language,
-				status,
-				visibility,
-				stars,
-				forks,
-				updated_at AS "updatedAt"
-			FROM projects
-			WHERE id = ?
-		`).get(insertResult.lastInsertRowid);
+		const newProject = getProjectById(insertResult.lastInsertRowid);
 
 		res.status(201).json(newProject);
 	} catch (error) {
@@ -206,13 +217,27 @@ Update Project
 =========================
 */
 
-router.put("/:projectId", (req, res) => {
+router.put("/:projectId", authenticate, (req, res) => {
 	try {
 		const projectId = Number(req.params.projectId);
 
 		if (!Number.isInteger(projectId) || projectId < 1) {
 			return res.status(400).json({
 				message: "Project ID must be a positive integer.",
+			});
+		}
+
+		const existingProject = getProjectById(projectId);
+
+		if (!existingProject) {
+			return res.status(404).json({
+				message: "Project not found.",
+			});
+		}
+
+		if (existingProject.ownerId !== req.user.id) {
+			return res.status(403).json({
+				message: "Only the project owner can modify this project.",
 			});
 		}
 
@@ -301,20 +326,7 @@ router.put("/:projectId", (req, res) => {
 			});
 		}
 
-		const updatedProject = database.prepare(`
-			SELECT
-				id,
-				name,
-				description,
-				language,
-				status,
-				visibility,
-				stars,
-				forks,
-				updated_at AS "updatedAt"
-			FROM projects
-			WHERE id = ?
-		`).get(projectId);
+		const updatedProject = getProjectById(projectId);
 
 		res.json(updatedProject);
 	} catch (error) {
@@ -332,7 +344,7 @@ Delete Project
 =========================
 */
 
-router.delete("/:projectId", (req, res) => {
+router.delete("/:projectId", authenticate, (req, res) => {
 	try {
 		const projectId = Number(req.params.projectId);
 
@@ -342,24 +354,17 @@ router.delete("/:projectId", (req, res) => {
 			});
 		}
 
-		const deletedProject = database.prepare(`
-			SELECT
-				id,
-				name,
-				description,
-				language,
-				status,
-				visibility,
-				stars,
-				forks,
-				updated_at AS "updatedAt"
-			FROM projects
-			WHERE id = ?
-		`).get(projectId);
+		const deletedProject = getProjectById(projectId);
 
 		if (!deletedProject) {
 			return res.status(404).json({
 				message: "Project not found.",
+			});
+		}
+
+		if (deletedProject.ownerId !== req.user.id) {
+			return res.status(403).json({
+				message: "Only the project owner can modify this project.",
 			});
 		}
 

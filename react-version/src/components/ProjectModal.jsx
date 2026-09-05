@@ -9,26 +9,24 @@ import { useState } from "react";
 function ProjectModal({ onCreateProject, onClose }) {
 	const [projectName, setProjectName] = useState("");
 	const [projectDesc, setProjectDesc] = useState("");
+	const [projectStatus, setProjectStatus] = useState("Planning");
+	const [projectVisibility, setProjectVisibility] = useState("Public");
 
-	function handleSubmit() {
+	async function handleSubmit() {
 		if (!projectName.trim() || !projectDesc.trim()) {
 			alert("Please fill in project name and description.");
 			return;
 		}
 
-		onCreateProject({
-			id: Date.now(),
+		await onCreateProject({
 			name: projectName,
 			description: projectDesc,
 			language: "JavaScript",
-			status: "Planning",
-			visibility: "Public",
+			status: projectStatus,
+			visibility: projectVisibility,
 			stars: 0,
 			forks: 0,
-			updatedAt: "Updated just now",
 		});
-
-		onClose();
 	}
 
 	return (
@@ -48,6 +46,17 @@ function ProjectModal({ onCreateProject, onClose }) {
 					value={projectDesc}
 					onChange={(e) => setProjectDesc(e.target.value)}
 				/>
+
+				<select value={projectStatus} onChange={(e) => setProjectStatus(e.target.value)}>
+					<option value="Planning">Planning</option>
+					<option value="Active">Active</option>
+					<option value="Beta">Beta</option>
+				</select>
+
+				<select value={projectVisibility} onChange={(e) => setProjectVisibility(e.target.value)}>
+					<option value="Public">Public</option>
+					<option value="Private">Private</option>
+				</select>
 
 				<div className="modal-actions">
 					<button className="primary-btn" onClick={handleSubmit}>

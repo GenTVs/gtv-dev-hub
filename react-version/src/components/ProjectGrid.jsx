@@ -6,7 +6,7 @@ Project Grid Component
 
 import ProjectCard from "./ProjectCard";
 
-function ProjectGrid({ projects, onDeleteProject, onSelectProject }) {
+function ProjectGrid({ projects, currentUser, onDeleteProject, onSelectProject }) {
 	if (projects.length === 0) {
 		return (
 			<div className="empty-state">
@@ -23,6 +23,7 @@ function ProjectGrid({ projects, onDeleteProject, onSelectProject }) {
 					<ProjectCard
 						key={project.id}
 						project={project}
+						currentUser={currentUser}
 						onDeleteProject={onDeleteProject}
 						onSelectProject={onSelectProject}
 					/>
