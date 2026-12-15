@@ -1,16 +1,34 @@
+import { Link } from "react-router";
+import { useState } from "react";
 /*
 =========================
 Project Detail Component
 =========================
 */
 
-function ProjectDetail({ project, currentUser, onBack, onEdit }) {
+function ProjectDetail({ project, currentUser, onBack, onEdit, onAction }) {
+	const [error, setError] = useState("");
+	const [busy, setBusy] = useState(false);
+
+	async function act(action, method) {
+		setBusy(true);
+		setError("");
+		try {
+			await onAction(project.id, action, method);
+		} catch (error) {
+			setError(error.message);
+		} finally {
+			setBusy(false);
+		}
+	}
+
 	const isOwner = project.ownerId !== null && project.ownerId === currentUser?.id;
 
 	return (
 		<div className="project-detail">
 			<h1>{project.name}</h1>
 
+			{project.parentId && <Link to={"/project/" + project.parentId}>Forked from {project.parentName}</Link>}
 			<p>{project.description}</p>
 
 			<p className="project-owner">
@@ -31,7 +49,14 @@ function ProjectDetail({ project, currentUser, onBack, onEdit }) {
 				<span>🍴 {project.forks}</span>
 			</div>
 
+			{error && <p role="alert">{error}</p>}
 			<div className="detail-actions">
+				{currentUser && (
+					<button className="secondary-btn" disabled={busy} onClick={() => act("star", project.starred ? "DELETE" : "PUT")}>
+						{project.starred ? "Unstar" : "Star"}
+					</button>
+				)}
+				{currentUser && <button className="secondary-btn" disabled={busy} onClick={() => act("fork", "POST")}>Fork</button>}
 				{isOwner && (
 					<button className="primary-btn" onClick={onEdit}>
 						Edit Project
@@ -42,6 +67,8 @@ function ProjectDetail({ project, currentUser, onBack, onEdit }) {
 					Back to Projects
 				</button>
 			</div>
+			<h2>README</h2>
+			<pre>{project.readme || "No README yet."}</pre>
 		</div>
 	);
 }

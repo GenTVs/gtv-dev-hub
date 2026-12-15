@@ -16,6 +16,7 @@ import OverviewPage from "./pages/OverviewPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailPage from "./pages/ProjectDetailPage";
 import SimplePage from "./pages/SimplePage";
+import ProjectGrid from "./components/ProjectGrid";
 import NotFoundPage from "./pages/NotFoundPage";
 
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -28,6 +29,7 @@ import { useAuth } from "./context/useAuth";
 
 import {
 	createProject,
+	projectRequest,
 	deleteProject as deleteProjectFromApi,
 	getProjects,
 	updateProject as updateProjectFromApi,
@@ -130,6 +132,7 @@ function Dashboard() {
 	async function handleSave(data) {
 		const saved = editingProject ? await updateProjectFromApi(editingProject.id, data) : await createProject(data);
 		setProjects((items) => [saved, ...items.filter((item) => item.id !== saved.id)]);
+		if (editingProject) handleRetryProjects();
 		setEditingProject(null);
 		setIsModalOpen(false);
 		navigate("/project/" + saved.id);
@@ -139,6 +142,17 @@ function Dashboard() {
 		await deleteProjectFromApi(deleting);
 		setProjects((items) => items.filter((item) => item.id !== deleting));
 		setDeleting(null);
+		handleRetryProjects();
+	}
+
+	async function handleAction(id, action, method) {
+		const saved = await projectRequest(id + "/" + action, method);
+		if (action === "fork") {
+			setProjects((items) => [saved, ...items.map((item) => item.id === id ? { ...item, forks: item.forks + 1 } : item)]);
+			navigate("/project/" + saved.id);
+			return;
+		}
+		setProjects((items) => items.map((item) => item.id === saved.id ? saved : item));
 	}
 
 	function handleSelectProject(project) {
@@ -253,12 +267,20 @@ function Dashboard() {
 									<ProjectDetailPage
 										projects={projects}
 										onEditProject={setEditingProject}
+										onAction={handleAction}
 										currentUser={user}
 									/>
 								}
 							/>
 
-							<Route path="/stars" element={<SimplePage title="Starred Projects" />} />
+							<Route path="/stars" element={
+								<ProtectedRoute>
+									<h1>Starred Projects</h1>
+									{projects.some((item) => item.starred) ? (
+										<ProjectGrid projects={projects.filter((item) => item.starred)} currentUser={user} onSelectProject={handleSelectProject} onDeleteProject={setDeleting} />
+									) : <p>Star a project on its detail page to save it here.</p>}
+								</ProtectedRoute>
+							} />
 							<Route path="/settings" element={<SimplePage title="Settings" />} />
 
 							<Route

@@ -243,8 +243,8 @@ test("Project CRUD lifecycle works from create to delete", async () => {
 	assert.equal(updateResponse.body.name, "crud-test-project-updated");
 	assert.equal(updateResponse.body.status, "Active");
 	assert.equal(updateResponse.body.visibility, "Public");
-	assert.equal(updateResponse.body.stars, 5);
-	assert.equal(updateResponse.body.forks, 2);
+	assert.equal(updateResponse.body.stars, 0);
+	assert.equal(updateResponse.body.forks, 0);
 
 	const getUpdatedResponse = await request(app).get(`/api/projects/${projectId}`).set("Authorization", `Bearer ${projectOwnerToken}`);
 

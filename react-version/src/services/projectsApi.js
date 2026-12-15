@@ -71,3 +71,12 @@ export async function deleteProject(projectId) {
 
 	return handleResponse(response);
 }
+export async function projectRequest(path, method = "GET", data) {
+	const response = await fetch(API_BASE_URL + "/projects/" + path, {
+		method,
+		headers: createRequestHeaders(data !== undefined),
+		body: JSON.stringify(data)
+	});
+
+	return handleResponse(response);
+}

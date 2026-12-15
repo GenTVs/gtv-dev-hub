@@ -86,3 +86,32 @@ test("create sends user-selected visibility and language", async () => {
 	expect(await screen.findByText("Edit Project")).toBeVisible();
 	expect(JSON.parse(fetch.mock.calls.find(([, options]) => options.method === "POST")[1].body)).toMatchObject({ language: "Rust", visibility: "Private" });
 });
+
+test("star and unstar update the personal collection", async () => {
+	const user = openPage("/project/1", true, (url, options) => url.endsWith("/star") ? { ...project, starred: options.method === "PUT" } : [project]);
+	await user.click(await screen.findByText("Star"));
+	await user.click(screen.getByText("Stars"));
+	await user.click(screen.getByText(project.name));
+	await user.click(screen.getByText("Unstar"));
+	await user.click(screen.getByText("Stars"));
+	expect(screen.getByText(/Star a project/)).toBeVisible();
+});
+
+test("owner edits README and sees literal markup", async () => {
+	let saved = project;
+	const user = openPage("/project/1", true, (_, options) => {
+		if (options.method !== "PUT") return [saved];
+		saved = { ...project, ...JSON.parse(options.body) };
+		return saved;
+	});
+	await user.click(await screen.findByText("Edit Project"));
+	await user.type(screen.getByLabelText("README"), "<b>Text</b>");
+	await user.click(screen.getByText("Save Changes"));
+	expect(await screen.findByText("<b>Text</b>")).toBeVisible();
+});
+
+test("fork opens the owned copy with a parent link", async () => {
+	const user = openPage("/project/1", true, (url) => url.endsWith("/fork") ? { ...project, id: 2, parentId: 1, parentName: project.name } : [project]);
+	await user.click(await screen.findByText("Fork"));
+	expect(await screen.findByText("Forked from Orchid")).toHaveAttribute("href", "/project/1");
+});

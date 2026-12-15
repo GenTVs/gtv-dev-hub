@@ -66,9 +66,23 @@ function initializeDatabase() {
 	}
 
 	database.exec(`
+		CREATE TABLE IF NOT EXISTS stars (
+			project_id INTEGER NOT NULL REFERENCES projects ON DELETE CASCADE,
+			user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+			PRIMARY KEY (project_id, user_id)
+		) STRICT;
+
 		CREATE INDEX IF NOT EXISTS idx_projects_owner_id
 		ON projects(owner_id);
 	`);
+
+	if (!projectColumns.some((column) => column.name === "readme")) {
+		database.exec("ALTER TABLE projects ADD COLUMN readme TEXT NOT NULL DEFAULT ''");
+	}
+
+	if (!projectColumns.some((column) => column.name === "parent_id")) {
+		database.exec("ALTER TABLE projects ADD COLUMN parent_id INTEGER REFERENCES projects(id) ON DELETE SET NULL");
+	}
 
 	console.log("SQLite database initialized.");
 }

@@ -38,6 +38,7 @@ export default function ProjectModal({ project, deleteName, onSave, onClose }) {
 					<>
 						<label>Project name<input name="name" required defaultValue={project?.name} /></label>
 						<label>Description<textarea name="description" defaultValue={project?.description} /></label>
+						<label>README<textarea name="readme" defaultValue={project?.readme} /></label>
 						<label>Language<input name="language" required defaultValue={project?.language ?? "JavaScript"} /></label>
 						<label>Status
 							<select name="status" defaultValue={project?.status}>

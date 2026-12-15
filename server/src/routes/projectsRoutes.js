@@ -15,23 +15,28 @@ const PROJECT_SELECT = `
 		p.id,
 		p.name,
 		p.description,
+		p.readme,
 		p.language,
 		p.status,
 		p.visibility,
-		p.stars,
-		p.forks,
+		(SELECT count(*) FROM stars WHERE project_id = p.id) AS stars,
+		EXISTS(SELECT 1 FROM stars WHERE project_id = p.id AND user_id = :viewer) AS starred,
+		(SELECT count(*) FROM projects child WHERE child.parent_id = p.id AND (child.visibility = 'Public' OR child.owner_id = :viewer)) AS forks,
+		parent.id AS parentId,
+		parent.name AS parentName,
 		p.owner_id AS "ownerId",
 		u.username AS "ownerUsername",
 		p.updated_at AS "updatedAt"
 	FROM projects AS p
+	LEFT JOIN projects parent ON parent.id = p.parent_id AND (parent.visibility = 'Public' OR parent.owner_id = :viewer OR parent.owner_id IS NULL)
 	LEFT JOIN users AS u ON u.id = p.owner_id
 `;
 
-function getProjectById(projectId) {
+function getProjectById(projectId, viewer = null) {
 	return database.prepare(`
 		${PROJECT_SELECT}
 		WHERE p.id = ?
-	`).get(projectId);
+	`).get({ viewer }, projectId);
 }
 
 function canViewProject(project, user) {
@@ -46,26 +51,11 @@ Get All Projects
 
 router.get("/", optionalAuthenticate, (req, res) => {
 	try {
-		let projects;
-
-		if (req.user) {
-			projects = database.prepare(`
-				${PROJECT_SELECT}
-				WHERE
-					p.owner_id IS NULL
-					OR p.visibility = 'Public'
-					OR p.owner_id = ?
-				ORDER BY p.updated_at DESC, p.id DESC
-			`).all(req.user.id);
-		} else {
-			projects = database.prepare(`
-				${PROJECT_SELECT}
-				WHERE
-					p.owner_id IS NULL
-					OR p.visibility = 'Public'
-				ORDER BY p.updated_at DESC, p.id DESC
-			`).all();
-		}
+		const projects = database.prepare(`
+			${PROJECT_SELECT}
+			WHERE p.owner_id IS NULL OR p.visibility = 'Public' OR p.owner_id = :viewer
+			ORDER BY p.updated_at DESC, p.id DESC
+		`).all({ viewer: req.user?.id ?? null });
 
 		res.json(projects);
 	} catch (error) {
@@ -93,7 +83,7 @@ router.get("/:projectId", optionalAuthenticate, (req, res) => {
 			});
 		}
 
-		const project = getProjectById(projectId);
+		const project = getProjectById(projectId, req.user?.id);
 
 		if (!project || !canViewProject(project, req.user)) {
 			return res.status(404).json({
@@ -122,12 +112,17 @@ router.post("/", authenticate, (req, res) => {
 		const {
 			name,
 			description = "",
+			readme,
 			language,
 			status,
 			visibility,
 			stars = 0,
 			forks = 0,
 		} = req.body ?? {};
+
+		if (readme !== undefined && typeof readme !== "string") {
+			return res.status(400).json({ message: "README must be text." });
+		}
 
 		const trimmedName = typeof name === "string" ? name.trim() : "";
 		const trimmedDescription = typeof description === "string" ? description.trim() : "";
@@ -178,6 +173,7 @@ router.post("/", authenticate, (req, res) => {
 			INSERT INTO projects (
 				name,
 				description,
+				readme,
 				language,
 				status,
 				visibility,
@@ -186,15 +182,16 @@ router.post("/", authenticate, (req, res) => {
 				owner_id,
 				updated_at
 			)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		`).run(
 			trimmedName,
 			trimmedDescription,
+			readme ?? "",
 			trimmedLanguage,
 			status,
 			visibility,
-			stars,
-			forks,
+			0,
+			0,
 			req.user.id,
 			updatedAt
 		);
@@ -227,7 +224,7 @@ router.put("/:projectId", authenticate, (req, res) => {
 			});
 		}
 
-		const existingProject = getProjectById(projectId);
+		const existingProject = getProjectById(projectId, req.user?.id);
 
 		if (!existingProject) {
 			return res.status(404).json({
@@ -244,12 +241,17 @@ router.put("/:projectId", authenticate, (req, res) => {
 		const {
 			name,
 			description = "",
+			readme,
 			language,
 			status,
 			visibility,
 			stars = 0,
 			forks = 0,
 		} = req.body ?? {};
+
+		if (readme !== undefined && typeof readme !== "string") {
+			return res.status(400).json({ message: "README must be text." });
+		}
 
 		const trimmedName = typeof name === "string" ? name.trim() : "";
 		const trimmedDescription = typeof description === "string" ? description.trim() : "";
@@ -301,6 +303,7 @@ router.put("/:projectId", authenticate, (req, res) => {
 			SET
 				name = ?,
 				description = ?,
+				readme = ?,
 				language = ?,
 				status = ?,
 				visibility = ?,
@@ -311,11 +314,12 @@ router.put("/:projectId", authenticate, (req, res) => {
 		`).run(
 			trimmedName,
 			trimmedDescription,
+			readme ?? existingProject.readme,
 			trimmedLanguage,
 			status,
 			visibility,
-			stars,
-			forks,
+			0,
+			0,
 			updatedAt,
 			projectId
 		);
@@ -326,7 +330,7 @@ router.put("/:projectId", authenticate, (req, res) => {
 			});
 		}
 
-		const updatedProject = getProjectById(projectId);
+		const updatedProject = getProjectById(projectId, req.user?.id);
 
 		res.json(updatedProject);
 	} catch (error) {
@@ -354,7 +358,7 @@ router.delete("/:projectId", authenticate, (req, res) => {
 			});
 		}
 
-		const deletedProject = getProjectById(projectId);
+		const deletedProject = getProjectById(projectId, req.user?.id);
 
 		if (!deletedProject) {
 			return res.status(404).json({
@@ -381,6 +385,36 @@ router.delete("/:projectId", authenticate, (req, res) => {
 			message: "Failed to delete project.",
 		});
 	}
+});
+
+router.use("/:projectId", authenticate, (req, res, next) => {
+	const id = Number(req.params.projectId);
+	if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ message: "Invalid project ID." });
+
+	const project = getProjectById(id, req.user.id);
+	if (!project || !canViewProject(project, req.user)) return res.status(404).json({ message: "Project not found." });
+
+	req.project = project;
+	next();
+});
+
+function changeStar(req, res) {
+	const sql = req.method === "PUT" ? "INSERT OR IGNORE INTO stars VALUES (?, ?)" : "DELETE FROM stars WHERE project_id = ? AND user_id = ?";
+	database.prepare(sql).run(req.project.id, req.user.id);
+	res.json(getProjectById(req.project.id, req.user.id));
+}
+
+router.put("/:projectId/star", changeStar);
+router.delete("/:projectId/star", changeStar);
+
+router.post("/:projectId/fork", (req, res) => {
+	const result = database.prepare(`
+		INSERT INTO projects (name, description, readme, language, status, visibility, owner_id, parent_id, updated_at)
+		SELECT name || '-fork', description, readme, language, status, visibility, ?, id, ?
+		FROM projects WHERE id = ?
+	`).run(req.user.id, new Date().toISOString(), req.project.id);
+
+	res.status(201).json(getProjectById(result.lastInsertRowid, req.user.id));
 });
 
 module.exports = router;
