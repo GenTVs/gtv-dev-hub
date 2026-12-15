@@ -23,15 +23,16 @@ function Navbar({
 	return (
 		<nav className="navbar">
 			<div className="nav-left">
-				<h2 className="logo">GTV Dev Hub</h2>
+				<NavLink className="logo" to="/overview">GTV Dev Hub</NavLink>
 			</div>
 
 			<div className="nav-center">
 				{showSearch && (
 					<input
 						className="search-input"
-						type="text"
-						placeholder="Search projects..."
+						type="search"
+						aria-label="Search projects"
+						placeholder="Search projects and press Enter"
 						value={searchValue}
 						onChange={(e) => onSearchChange(e.target.value)}
 						onKeyDown={handleKeyDown}

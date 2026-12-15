@@ -33,9 +33,9 @@ export default function Workspace({ project, user, owner }) {
 	}
 
 	return (
-		<section className="workspace" aria-label="Project records">
+		<section className="workspace" aria-busy={busy} aria-label="Project records">
 			<button className="secondary-btn" disabled={busy} onClick={() => send("workspace")}>
-				{busy ? "Loading..." : data ? "Refresh records" : "View issues and history"}
+				{busy ? "Loading..." : data ? "Refresh records" : "View issues, branches, commits, pull requests and releases"}
 			</button>
 			{error && <p role="alert">{error}</p>}
 			{data && (

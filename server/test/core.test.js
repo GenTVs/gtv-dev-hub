@@ -142,3 +142,25 @@ test("activity follows current visibility and cascades on deletion", async () =>
 	await owner.delete(path).expect(200);
 	assert.equal((await feed(owner)).length, 0);
 });
+
+test("hidden and legacy projects enforce permissions on nested routes", async () => {
+	const path = await create("Private");
+	await guest.delete(path).expect(404);
+	await guest.put(path).send(fields).expect(404);
+	await guest.post(path + "/issues").send({ title: "Hidden" }).expect(404);
+	await request(app).get(path + "/workspace").expect(404);
+	const legacy = database.prepare("INSERT INTO projects (name, status, language, visibility) VALUES ('Legacy', 'Beta', 'JS', 'Private')").run();
+	const url = "/api/projects/" + legacy.lastInsertRowid;
+	await owner.get(url).expect(404);
+	assert.ok(!(await owner.get("/api/projects")).body.some((item) => item.id === legacy.lastInsertRowid));
+	database.prepare("UPDATE projects SET visibility = 'Public' WHERE id = ?").run(legacy.lastInsertRowid);
+	await guest.get(url + "/workspace").expect(200);
+	await guest.post(url + "/issues").send({ title: "Read-only" }).expect(403);
+	await request(app).post(url + "/releases").expect(401);
+	await guest.get(url + "/missing").expect(404);
+});
+
+test("obsolete identities and oversized bodies fail safely", async () => {
+	await request(app).get("/api/projects").set("Authorization", "Bearer " + createAuthToken(99999)).expect(401);
+	await owner.post("/api/projects").send({ ...fields, readme: "a".repeat(110000) }).expect(413);
+});

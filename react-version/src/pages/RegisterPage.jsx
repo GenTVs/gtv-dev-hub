@@ -56,7 +56,7 @@ function RegisterPage() {
 				<label>
 					Username
 					<input
-						type="text"
+						type="text" autoComplete="username" minLength={3} maxLength={30} pattern="[A-Za-z0-9_\x2D]+"
 						value={username}
 						onChange={(e) => setUsername(e.target.value)}
 						required
@@ -76,7 +76,7 @@ function RegisterPage() {
 				<label>
 					Password
 					<input
-						type="password"
+						type="password" autoComplete="new-password" minLength={8} maxLength={128}
 						value={password}
 						onChange={(e) => setPassword(e.target.value)}
 						required
@@ -86,14 +86,14 @@ function RegisterPage() {
 				<label>
 					Confirm Password
 					<input
-						type="password"
+						type="password" autoComplete="new-password" minLength={8} maxLength={128}
 						value={confirmPassword}
 						onChange={(e) => setConfirmPassword(e.target.value)}
 						required
 					/>
 				</label>
 
-				{errorMessage && <p className="auth-error">{errorMessage}</p>}
+				{errorMessage && <p className="auth-error" role="alert">{errorMessage}</p>}
 
 				<button className="primary-btn" type="submit" disabled={isSubmitting}>
 					{isSubmitting ? "Creating Account..." : "Create Account"}

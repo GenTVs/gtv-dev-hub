@@ -25,7 +25,7 @@ function Sidebar() {
 				</li>
 
 				<li>
-					<NavLink to="/settings">Settings</NavLink>
+					<NavLink to="/profile">Profile</NavLink>
 				</li>
 			</ul>
 		</aside>

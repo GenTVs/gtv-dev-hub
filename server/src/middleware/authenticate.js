@@ -1,3 +1,4 @@
+const { database } = require("../database");
 const { verifyAuthToken } = require("../utils/token");
 
 function readAuthenticatedUser(req) {
@@ -20,7 +21,7 @@ function readAuthenticatedUser(req) {
 	const payload = verifyAuthToken(token);
 	const userId = Number(payload.sub);
 
-	if (!Number.isInteger(userId) || userId < 1) {
+	if (!Number.isSafeInteger(userId) || userId < 1 || !database.prepare("SELECT 1 FROM users WHERE id = ?").get(userId)) {
 		throw new Error("Invalid authenticated user.");
 	}
 

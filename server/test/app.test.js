@@ -6,7 +6,7 @@ GTV Dev Hub API Tests
 
 process.env.DATABASE_PATH = ":memory:";
 
-process.env.JWT_SECRET = "gtv-dev-hub-test-secret-that-is-longer-than-32-characters";
+process.env.JWT_SECRET = require("node:crypto").randomBytes(48).toString("hex");
 process.env.JWT_EXPIRES_IN = "1h";
 
 const { after, before, test } = require("node:test");

@@ -2,11 +2,12 @@
   "name": "server",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "private": true,
+  "main": "src/server.js",
   "scripts": {
     "dev": "node --env-file-if-exists=.env.development --watch src/server.js",
     "start": "node --env-file-if-exists=.env.development src/server.js",
-    "seed": "node src/seed.js",
+    "seed": "node --env-file-if-exists=.env.development src/seed.js",
     "test": "node --test"
   },
   "keywords": [],

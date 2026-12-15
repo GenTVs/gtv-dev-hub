@@ -19,6 +19,10 @@ Middleware
 */
 
 app.use(cors());
+app.use((req, res, next) => {
+	res.set("Cache-Control", "no-store");
+	next();
+});
 app.use(express.json());
 
 /*
@@ -74,7 +78,8 @@ app.use((error, req, res, next) => {
 		});
 	}
 
-	console.error("Unhandled server error:", error);
+	if (error.status === 413) return res.status(413).json({ message: "Request exceeds 100 KB." });
+	console.error("Unhandled server error:", error.name);
 
 	res.status(500).json({
 		message: "An unexpected server error occurred.",

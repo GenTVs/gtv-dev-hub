@@ -48,11 +48,11 @@ test("registration validates matching inputs before saving a session", async () 
 	await user.type(await screen.findByLabelText("Username"), account.username);
 	await user.type(screen.getByLabelText("Email"), account.email);
 	await user.type(screen.getByLabelText("Password"), "test-only");
-	await user.type(screen.getByLabelText("Confirm Password"), "test");
+	await user.type(screen.getByLabelText("Confirm Password"), "test-onl");
 	const submit = screen.getByRole("button", { name: "Create Account" });
 	await user.click(submit);
 	expect(screen.getByText("Passwords do not match.")).toBeVisible();
-	await user.type(screen.getByLabelText("Confirm Password"), "-only");
+	await user.type(screen.getByLabelText("Confirm Password"), "y");
 	await user.click(submit);
 	expect(await screen.findByText("Logout")).toBeVisible();
 	expect(getAuthToken()).toBe("fixture");
@@ -122,7 +122,7 @@ async function records(change, initial = {}) {
 		if (url.endsWith("/projects")) return [project];
 		return { issues: [], comments: [], branches: [{ id: 1, name: "main" }], commits: [], pulls: [], releases: [], ...initial, ...(options.method === "GET" ? {} : change(url, JSON.parse(options.body ?? "{}"))) };
 	});
-	await user.click(await screen.findByText("View issues and history"));
+	await user.click(await screen.findByText("View issues, branches, commits, pull requests and releases"));
 	await screen.findByText(/Issues \(/);
 	return user;
 }
@@ -189,4 +189,31 @@ test("publish release displays tag and notes", async () => {
 test("activity links to the recorded project", async () => {
 	openPage("/overview", false, () => [], [{ id: 3, username: "Ada", name: "Tools", action: "opened issue", projectId: 9 }]);
 	expect((await screen.findByText("Ada opened issue")).closest("a")).toHaveAttribute("href", "/project/9");
+});
+
+test("search by owner and filter by status, then open the project by link", async () => {
+	const user = openPage("/projects", true, () => [project]);
+	await user.type(await screen.findByRole("searchbox"), "azul{Enter}");
+	await user.click(screen.getByRole("button", { name: "Beta" }));
+	expect(screen.getByText("No projects found.")).toBeVisible();
+	await user.click(screen.getByRole("button", { name: "All" }));
+	expect(screen.getByRole("link", { name: "Orchid" })).toHaveAttribute("href", "/project/1");
+});
+
+test("unknown project has a usable return link", async () => {
+	openPage("/project/999");
+	expect(await screen.findByText("Project Not Found")).toBeVisible();
+	expect(screen.getByText("Explore projects")).toHaveAttribute("href", "/projects");
+});
+
+test("an API failure is recoverable without reloading", async () => {
+	let fail = true;
+	const user = openPage("/projects", false, () => {
+		if (fail) throw new Error("Offline");
+		return [];
+	});
+	expect(await screen.findByRole("alert")).toHaveTextContent("Offline");
+	fail = false;
+	await user.click(screen.getByText("Retry"));
+	expect(await screen.findByText("No projects found.")).toBeVisible();
 });

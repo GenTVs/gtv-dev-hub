@@ -11,7 +11,6 @@ function OverviewPage({
 	currentUser,
 	onOpenCreateModal,
 	onDeleteProject,
-	onSelectProject,
 }) {
 	return (
 		<>
@@ -23,7 +22,7 @@ function OverviewPage({
 			</div>
 
 			<div className="section-header">
-				<h2>Featured Projects</h2>
+				<h2>Latest Projects</h2>
 
 				<button className="primary-btn" onClick={onOpenCreateModal}>
 					New Project
@@ -34,7 +33,6 @@ function OverviewPage({
 				projects={projects}
 				currentUser={currentUser}
 				onDeleteProject={onDeleteProject}
-				onSelectProject={onSelectProject}
 			/>
 		</>
 	);

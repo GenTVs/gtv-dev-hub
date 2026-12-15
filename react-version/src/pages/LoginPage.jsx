@@ -48,7 +48,7 @@ function LoginPage() {
 				<label>
 					Username or Email
 					<input
-						type="text"
+						type="text" autoComplete="username"
 						value={identifier}
 						onChange={(e) => setIdentifier(e.target.value)}
 						required
@@ -58,14 +58,14 @@ function LoginPage() {
 				<label>
 					Password
 					<input
-						type="password"
+						type="password" autoComplete="current-password"
 						value={password}
 						onChange={(e) => setPassword(e.target.value)}
 						required
 					/>
 				</label>
 
-				{errorMessage && <p className="auth-error">{errorMessage}</p>}
+				{errorMessage && <p className="auth-error" role="alert">{errorMessage}</p>}
 
 				<button className="primary-btn" type="submit" disabled={isSubmitting}>
 					{isSubmitting ? "Signing In..." : "Sign In"}

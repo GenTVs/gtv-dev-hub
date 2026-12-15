@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 /*
 =========================
 Simple Page Component
@@ -8,7 +9,7 @@ function SimplePage({ title }) {
 	return (
 		<div className="simple-page">
 			<h1>{title}</h1>
-			<p>This section will be developed in a later phase.</p>
+			<Link className="primary-btn" to="/projects">Explore projects</Link>
 		</div>
 	);
 }

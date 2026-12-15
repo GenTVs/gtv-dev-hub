@@ -28,7 +28,7 @@ const PROJECT_SELECT = `
 		u.username AS "ownerUsername",
 		p.updated_at AS "updatedAt"
 	FROM projects AS p
-	LEFT JOIN projects parent ON parent.id = p.parent_id AND (parent.visibility = 'Public' OR parent.owner_id = :viewer OR parent.owner_id IS NULL)
+	LEFT JOIN projects parent ON parent.id = p.parent_id AND (parent.visibility = 'Public' OR parent.owner_id = :viewer)
 	LEFT JOIN users AS u ON u.id = p.owner_id
 `;
 
@@ -40,7 +40,7 @@ function getProjectById(projectId, viewer = null) {
 }
 
 function canViewProject(project, user) {
-	return project.ownerId === null || project.visibility === "Public" || project.ownerId === user?.id;
+	return project.visibility === "Public" || project.ownerId === user?.id;
 }
 
 /*
@@ -53,7 +53,7 @@ router.get("/", optionalAuthenticate, (req, res) => {
 	try {
 		const projects = database.prepare(`
 			${PROJECT_SELECT}
-			WHERE p.owner_id IS NULL OR p.visibility = 'Public' OR p.owner_id = :viewer
+			WHERE p.visibility = 'Public' OR p.owner_id = :viewer
 			ORDER BY p.updated_at DESC, p.id DESC
 		`).all({ viewer: req.user?.id ?? null });
 
@@ -79,7 +79,7 @@ router.get("/activity", optionalAuthenticate, (req, res) => {
 		FROM activity a
 		JOIN users u ON u.id = a.user_id
 		JOIN projects p ON p.id = a.project_id
-		WHERE p.visibility = 'Public' OR p.owner_id = ? OR p.owner_id IS NULL
+		WHERE p.visibility = 'Public' OR p.owner_id = ?
 		ORDER BY a.id DESC LIMIT 12
 	`).all(req.user?.id ?? null);
 
@@ -90,7 +90,7 @@ router.get("/:projectId", optionalAuthenticate, (req, res) => {
 	try {
 		const projectId = Number(req.params.projectId);
 
-		if (!Number.isInteger(projectId) || projectId < 1) {
+		if (!Number.isSafeInteger(projectId) || projectId < 1) {
 			return res.status(400).json({
 				message: "Project ID must be a positive integer.",
 			});
@@ -144,7 +144,7 @@ router.post("/", authenticate, (req, res) => {
 		const allowedStatuses = ["Active", "Beta", "Planning"];
 		const allowedVisibilities = ["Public", "Private"];
 
-		if (!trimmedName) {
+		if (!trimmedName || trimmedName.includes("\0")) {
 			return res.status(400).json({
 				message: "Project name is required.",
 			});
@@ -231,7 +231,7 @@ router.put("/:projectId", authenticate, (req, res) => {
 	try {
 		const projectId = Number(req.params.projectId);
 
-		if (!Number.isInteger(projectId) || projectId < 1) {
+		if (!Number.isSafeInteger(projectId) || projectId < 1) {
 			return res.status(400).json({
 				message: "Project ID must be a positive integer.",
 			});
@@ -239,7 +239,7 @@ router.put("/:projectId", authenticate, (req, res) => {
 
 		const existingProject = getProjectById(projectId, req.user?.id);
 
-		if (!existingProject) {
+		if (!existingProject || !canViewProject(existingProject, req.user)) {
 			return res.status(404).json({
 				message: "Project not found.",
 			});
@@ -273,7 +273,7 @@ router.put("/:projectId", authenticate, (req, res) => {
 		const allowedStatuses = ["Active", "Beta", "Planning"];
 		const allowedVisibilities = ["Public", "Private"];
 
-		if (!trimmedName) {
+		if (!trimmedName || trimmedName.includes("\0")) {
 			return res.status(400).json({
 				message: "Project name is required.",
 			});
@@ -307,7 +307,7 @@ router.put("/:projectId", authenticate, (req, res) => {
 			return res.status(400).json({
 				message: "Forks must be a non-negative integer.",
 			});
-		} 
+		}
 
 		const updatedAt = new Date().toISOString();
 
@@ -320,8 +320,6 @@ router.put("/:projectId", authenticate, (req, res) => {
 				language = ?,
 				status = ?,
 				visibility = ?,
-				stars = ?,
-				forks = ?,
 				updated_at = ?
 			WHERE id = ?
 		`).run(
@@ -331,8 +329,6 @@ router.put("/:projectId", authenticate, (req, res) => {
 			trimmedLanguage,
 			status,
 			visibility,
-			0,
-			0,
 			updatedAt,
 			projectId
 		);
@@ -365,7 +361,7 @@ router.delete("/:projectId", authenticate, (req, res) => {
 	try {
 		const projectId = Number(req.params.projectId);
 
-		if (!Number.isInteger(projectId) || projectId < 1) {
+		if (!Number.isSafeInteger(projectId) || projectId < 1) {
 			return res.status(400).json({
 				message: "Project ID must be a positive integer.",
 			});
@@ -373,7 +369,7 @@ router.delete("/:projectId", authenticate, (req, res) => {
 
 		const deletedProject = getProjectById(projectId, req.user?.id);
 
-		if (!deletedProject) {
+		if (!deletedProject || !canViewProject(deletedProject, req.user)) {
 			return res.status(404).json({
 				message: "Project not found.",
 			});

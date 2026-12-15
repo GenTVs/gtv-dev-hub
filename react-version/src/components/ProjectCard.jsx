@@ -4,15 +4,16 @@ Project Card Component
 =========================
 */
 
+import { Link } from "react-router";
 import { formatUpdatedAt } from "../utils/formatUpdatedAt";
 
-function ProjectCard({ project, currentUser, onDeleteProject, onSelectProject }) {
+function ProjectCard({ project, currentUser, onDeleteProject }) {
 	const isOwner = project.ownerId !== null && project.ownerId === currentUser?.id;
 
 	return (
-		<div className="project-card" onClick={() => onSelectProject(project)}>
+		<div className="project-card">
 			<div className="project-header">
-				<h3 className="project-title">{project.name}</h3>
+				<h3 className="project-title"><Link to={"/project/" + project.id}>{project.name}</Link></h3>
 
 				<span className={`project-visibility ${project.visibility.toLowerCase()}`}>
 					{project.visibility}
@@ -42,10 +43,7 @@ function ProjectCard({ project, currentUser, onDeleteProject, onSelectProject })
 			{isOwner && (
 				<button
 					className="delete-project-btn"
-					onClick={(e) => {
-						e.stopPropagation();
-						onDeleteProject(project.id);
-					}}
+					onClick={() => onDeleteProject(project.id)}
 				>
 					Delete
 				</button>

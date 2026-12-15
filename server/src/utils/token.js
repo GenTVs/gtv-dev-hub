@@ -29,6 +29,7 @@ function verifyAuthToken(token) {
 }
 
 module.exports = {
+	getJwtSecret,
 	createAuthToken,
 	verifyAuthToken,
 };

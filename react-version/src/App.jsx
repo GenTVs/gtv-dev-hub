@@ -15,7 +15,6 @@ import ProjectModal from "./components/ProjectModal";
 import OverviewPage from "./pages/OverviewPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailPage from "./pages/ProjectDetailPage";
-import SimplePage from "./pages/SimplePage";
 import ProjectGrid from "./components/ProjectGrid";
 import NotFoundPage from "./pages/NotFoundPage";
 
@@ -58,7 +57,7 @@ function Dashboard() {
 	const location = useLocation();
 	const navigate = useNavigate();
 
-	const { user, isAuthLoading, logout } = useAuth();
+	const { user, logout } = useAuth();
 
 	/*
 	=========================
@@ -67,10 +66,6 @@ function Dashboard() {
 	*/
 
 	useEffect(() => {
-		if (isAuthLoading) {
-			return;
-		}
-
 		let active = true;
 		async function loadProjectsFromApi() {
 			setIsLoading(true);
@@ -80,8 +75,8 @@ function Dashboard() {
 				const projectData = await getProjects();
 
 				if (active) setProjects(projectData);
-			} catch {
-				if (active) setLoadError("Unable to connect to the backend API.");
+			} catch (error) {
+				if (active) setLoadError(error.message || "Unable to connect to the backend API.");
 			} finally {
 				if (active) setIsLoading(false);
 			}
@@ -89,7 +84,7 @@ function Dashboard() {
 
 		loadProjectsFromApi();
 		return () => { active = false; };
-	}, [loadAttempt, isAuthLoading, user?.id]);
+	}, [loadAttempt]);
 
 	function handleRetryProjects() {
 		setLoadAttempt((currentAttempt) => currentAttempt + 1);
@@ -155,10 +150,6 @@ function Dashboard() {
 		setProjects((items) => items.map((item) => item.id === saved.id ? saved : item));
 	}
 
-	function handleSelectProject(project) {
-		navigate(`/project/${project.id}`);
-	}
-
 	/*
 	=========================
 	Search and Filter
@@ -180,6 +171,7 @@ function Dashboard() {
 			searchQuery === "" ||
 			project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
 			project.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+			(project.ownerUsername || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
 			project.language.toLowerCase().includes(searchQuery.toLowerCase());
 
 		const matchesStatus =
@@ -210,15 +202,15 @@ function Dashboard() {
 
 				{isLoading ? (
 					<section className="content">
-						<div className="api-state">
+						<div className="api-state" role="status">
 							<h2>Loading projects...</h2>
 							<p>Please wait while GTV Dev Hub connects to the backend API.</p>
 						</div>
 					</section>
 				) : loadError ? (
 					<section className="content">
-						<div className="api-state api-state-error">
-							<h2>Backend connection failed</h2>
+						<div className="api-state api-state-error" role="alert">
+							<h2>Unable to load projects</h2>
 							<p>{loadError}</p>
 							<button className="primary-btn" onClick={handleRetryProjects}>
 								Retry
@@ -237,7 +229,6 @@ function Dashboard() {
 										projects={projects}
 										onOpenCreateModal={handleOpenCreateModal}
 										onDeleteProject={setDeleting}
-										onSelectProject={handleSelectProject}
 										currentUser={user}
 									/>
 								}
@@ -255,7 +246,6 @@ function Dashboard() {
 										onClearSearch={handleClearSearch}
 										onOpenCreateModal={handleOpenCreateModal}
 										onDeleteProject={setDeleting}
-										onSelectProject={handleSelectProject}
 										currentUser={user}
 									/>
 								}
@@ -277,17 +267,16 @@ function Dashboard() {
 								<ProtectedRoute>
 									<h1>Starred Projects</h1>
 									{projects.some((item) => item.starred) ? (
-										<ProjectGrid projects={projects.filter((item) => item.starred)} currentUser={user} onSelectProject={handleSelectProject} onDeleteProject={setDeleting} />
+										<ProjectGrid projects={projects.filter((item) => item.starred)} currentUser={user} onDeleteProject={setDeleting} />
 									) : <p>Star a project on its detail page to save it here.</p>}
 								</ProtectedRoute>
 							} />
-							<Route path="/settings" element={<SimplePage title="Settings" />} />
 
 							<Route
 								path="/profile"
 								element={
 									<ProtectedRoute>
-										<ProfilePage />
+										<ProfilePage projects={projects} />
 									</ProtectedRoute>
 								}
 							/>

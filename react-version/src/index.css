@@ -422,20 +422,6 @@ Modal
 =========================
 */
 
-.modal-overlay {
-	position: fixed;
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
-
-	background-color: rgba(0, 0, 0, 0.6);
-
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
-
 .modal {
 	width: 400px;
 	padding: 24px;
@@ -819,8 +805,18 @@ Responsive Layout
 
 /* Tablet */
 @media (max-width: 1024px) {
+	.main-layout {
+		flex-wrap: wrap;
+	}
+
 	.activity-panel {
-		display: none;
+		width: 100%;
+		border-top: 1px solid var(--border-soft);
+	}
+
+	.activity-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
 	}
 }
 
@@ -917,4 +913,159 @@ dialog::backdrop {
 
 [role="alert"] {
 	color: #ff928c;
+}
+
+.app {
+	overflow-wrap: anywhere;
+}
+
+.nav-right,
+.project-meta,
+.detail-actions,
+.section-actions,
+.modal-actions,
+.project-header,
+.project-status {
+	flex-wrap: wrap;
+}
+
+.project-card {
+	position: relative;
+}
+
+.project-title a::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+.project-card button {
+	position: relative;
+}
+
+.project-detail a,
+.profile-card a,
+.activity-item:hover strong {
+	color: var(--accent-blue);
+	text-decoration: underline;
+}
+
+.profile-card h2,
+.project-detail h2,
+.workspace {
+	margin: 24px 0 12px;
+}
+
+.project-detail pre {
+	white-space: pre-wrap;
+	font: inherit;
+	line-height: 1.6;
+	margin: 12px 0;
+}
+
+.workspace details {
+	margin-top: 12px;
+	background: var(--bg-main);
+	border: 1px solid var(--border-soft);
+	border-radius: 10px;
+	padding: 16px;
+}
+
+.workspace summary {
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.workspace details[open] summary {
+	margin-bottom: 16px;
+}
+
+.workspace article,
+.workspace form {
+	margin: 16px 0 0;
+	padding: 16px 0 0;
+	border-top: 1px solid var(--border-soft);
+}
+
+.workspace form,
+.workspace label {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+}
+
+.workspace input,
+.workspace select,
+.workspace textarea,
+.workspace button {
+	color: inherit;
+	background: var(--bg-card);
+	border: 1px solid var(--border-soft);
+	padding: 10px;
+	border-radius: 6px;
+	font: inherit;
+	max-width: 100%;
+	min-width: 0;
+}
+
+.workspace button {
+	cursor: pointer;
+	font-size: 14px;
+	justify-self: start;
+	margin: 4px 6px 4px 0;
+}
+
+.workspace button:hover {
+	border-color: var(--accent-blue);
+}
+
+.workspace form button {
+	background: #217435;
+	color: white;
+	font-weight: bold;
+}
+
+.workspace [role="alert"] {
+	color: #ff928c;
+	position: sticky;
+	top: 4px;
+	background: var(--bg-main);
+	padding: 12px;
+}
+
+button:disabled {
+	opacity: 0.65;
+	cursor: wait;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent-blue);
+	outline-offset: 3px;
+}
+
+.modal-actions button {
+	margin: 0;
+}
+
+@media (max-width: 768px) {
+	.main-layout {
+		flex-wrap: nowrap;
+	}
+
+	.project-detail,
+	.workspace details,
+	.profile-card {
+		padding: 14px;
+	}
+
+	.nav-right {
+		gap: 12px;
+	}
+
+	.modal input,
+	.modal select,
+	.modal textarea {
+		min-width: 0;
+		width: 100%;
+	}
 }

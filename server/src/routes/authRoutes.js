@@ -81,13 +81,15 @@ router.post("/register", async (req, res) => {
 		const passwordHash = await hashPassword(password);
 
 		const insertResult = database.prepare(`
-			INSERT INTO users (
+			INSERT OR IGNORE INTO users (
 				username,
 				email,
 				password_hash
 			)
 			VALUES (?, ?, ?)
 		`).run(trimmedUsername, normalizedEmail, passwordHash);
+
+		if (!insertResult.changes) return res.status(409).json({ message: "Username or email already in use." });
 
 		const user = getPublicUser(insertResult.lastInsertRowid);
 		const token = createAuthToken(user.id);
@@ -117,7 +119,7 @@ router.post("/login", async (req, res) => {
 
 		const trimmedIdentifier = typeof identifier === "string" ? identifier.trim() : "";
 
-		if (!trimmedIdentifier || typeof password !== "string" || !password) {
+		if (!trimmedIdentifier || typeof password !== "string" || !password || password.length > 128) {
 			return res.status(400).json({
 				message: "Username or email and password are required.",
 			});

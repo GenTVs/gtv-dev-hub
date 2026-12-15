@@ -16,7 +16,6 @@ function ProjectsPage({
 	onClearSearch,
 	onOpenCreateModal,
 	onDeleteProject,
-	onSelectProject,
 }) {
 	return (
 		<>
@@ -70,7 +69,6 @@ function ProjectsPage({
 				projects={projects}
 				currentUser={currentUser}
 				onDeleteProject={onDeleteProject}
-				onSelectProject={onSelectProject}
 			/>
 		</>
 	);

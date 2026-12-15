@@ -33,9 +33,11 @@ function ProjectDetail({ project, currentUser, onBack, onEdit, onAction }) {
 			<p>{project.description}</p>
 
 			<p className="project-owner">
-				{project.ownerUsername ? `Owner: ${project.ownerUsername}` : "Legacy project"}
+				{project.ownerUsername ? `Owner: ${project.ownerUsername}` : "Read-only legacy project"}
 			</p>
 
+			{!currentUser && <p><Link to="/login">Sign in</Link> to star or fork this project.</p>}
+			{currentUser && !isOwner && project.ownerId && <p>You can open and comment on issues. The owner manages branches, pull requests and releases.</p>}
 			<div className="project-status">
 				<span className={`status-badge ${project.status.toLowerCase()}`}>
 					{project.status}

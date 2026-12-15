@@ -115,21 +115,7 @@ function seedProjects() {
 
 		database.exec("COMMIT");
 
-		const insertedProjects = database
-			.prepare(`
-				SELECT
-					id,
-					name,
-					status,
-					visibility,
-					updated_at
-				FROM projects
-				ORDER BY id
-			`)
-			.all();
-
-		console.log(`${insertedProjects.length} projects inserted successfully.`);
-		console.table(insertedProjects);
+		console.log("Starter projects inserted successfully.");
 	} catch (error) {
 		database.exec("ROLLBACK");
 		throw error;

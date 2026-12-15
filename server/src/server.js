@@ -15,6 +15,7 @@ Start Server
 =========================
 */
 
+require("./utils/token").getJwtSecret();
 initializeDatabase();
 
 app.listen(PORT, () => {
