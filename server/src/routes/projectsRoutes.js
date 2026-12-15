@@ -73,6 +73,19 @@ Get Project By ID
 =========================
 */
 
+router.get("/activity", optionalAuthenticate, (req, res) => {
+	const events = database.prepare(`
+		SELECT a.id, a.action, a.created_at, u.username, p.name, p.id AS projectId
+		FROM activity a
+		JOIN users u ON u.id = a.user_id
+		JOIN projects p ON p.id = a.project_id
+		WHERE p.visibility = 'Public' OR p.owner_id = ? OR p.owner_id IS NULL
+		ORDER BY a.id DESC LIMIT 12
+	`).all(req.user?.id ?? null);
+
+	res.json(events);
+});
+
 router.get("/:projectId", optionalAuthenticate, (req, res) => {
 	try {
 		const projectId = Number(req.params.projectId);
@@ -387,11 +400,11 @@ router.delete("/:projectId", authenticate, (req, res) => {
 	}
 });
 
-router.use("/:projectId", authenticate, (req, res, next) => {
+router.use("/:projectId", optionalAuthenticate, (req, res, next) => {
 	const id = Number(req.params.projectId);
 	if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ message: "Invalid project ID." });
 
-	const project = getProjectById(id, req.user.id);
+	const project = getProjectById(id, req.user?.id);
 	if (!project || !canViewProject(project, req.user)) return res.status(404).json({ message: "Project not found." });
 
 	req.project = project;
@@ -404,10 +417,10 @@ function changeStar(req, res) {
 	res.json(getProjectById(req.project.id, req.user.id));
 }
 
-router.put("/:projectId/star", changeStar);
-router.delete("/:projectId/star", changeStar);
+router.put("/:projectId/star", authenticate, changeStar);
+router.delete("/:projectId/star", authenticate, changeStar);
 
-router.post("/:projectId/fork", (req, res) => {
+router.post("/:projectId/fork", authenticate, (req, res) => {
 	const result = database.prepare(`
 		INSERT INTO projects (name, description, readme, language, status, visibility, owner_id, parent_id, updated_at)
 		SELECT name || '-fork', description, readme, language, status, visibility, ?, id, ?
@@ -416,5 +429,7 @@ router.post("/:projectId/fork", (req, res) => {
 
 	res.status(201).json(getProjectById(result.lastInsertRowid, req.user.id));
 });
+
+router.use("/:projectId", require("./core"));
 
 module.exports = router;

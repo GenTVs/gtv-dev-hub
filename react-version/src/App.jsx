@@ -300,7 +300,7 @@ function Dashboard() {
 					</section>
 				)}
 
-				<ActivityPanel />
+				<ActivityPanel projects={projects} />
 			</main>
 
 			{(isModalOpen || editingProject || deleting) && (

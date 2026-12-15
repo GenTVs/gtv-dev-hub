@@ -1,3 +1,4 @@
+import Workspace from "./Workspace";
 import { Link } from "react-router";
 import { useState } from "react";
 /*
@@ -69,6 +70,7 @@ function ProjectDetail({ project, currentUser, onBack, onEdit, onAction }) {
 			</div>
 			<h2>README</h2>
 			<pre>{project.readme || "No README yet."}</pre>
+			<Workspace project={project} user={currentUser} owner={isOwner} />
 		</div>
 	);
 }

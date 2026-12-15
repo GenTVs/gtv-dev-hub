@@ -19,9 +19,10 @@ const project = {
 	updatedAt: account.createdAt
 };
 
-function openPage(path, signedIn = false, api = () => []) {
+function openPage(path, signedIn = false, api = () => [], events = []) {
 	if (signedIn) saveAuthToken("fixture");
 	vi.stubGlobal("fetch", vi.fn(async (url, options) => {
+		if (url.endsWith("/activity")) return Response.json(events);
 		if (url.endsWith("/auth/me")) return Response.json(account);
 		if (url.includes("/auth/")) return Response.json({ user: account, token: "fixture" });
 		return Response.json(await api(url, options));
@@ -114,4 +115,78 @@ test("fork opens the owned copy with a parent link", async () => {
 	const user = openPage("/project/1", true, (url) => url.endsWith("/fork") ? { ...project, id: 2, parentId: 1, parentName: project.name } : [project]);
 	await user.click(await screen.findByText("Fork"));
 	expect(await screen.findByText("Forked from Orchid")).toHaveAttribute("href", "/project/1");
+});
+
+async function records(change, initial = {}) {
+	const user = openPage("/project/1", true, (url, options) => {
+		if (url.endsWith("/projects")) return [project];
+		return { issues: [], comments: [], branches: [{ id: 1, name: "main" }], commits: [], pulls: [], releases: [], ...initial, ...(options.method === "GET" ? {} : change(url, JSON.parse(options.body ?? "{}"))) };
+	});
+	await user.click(await screen.findByText("View issues and history"));
+	await screen.findByText(/Issues \(/);
+	return user;
+}
+
+test("issue form, comments and closing update displayed records", async () => {
+	const issue = { id: 3, title: "Crash", state: "open" };
+	const user = await records((url, values) => {
+		if (url.endsWith("/issues")) issue.title = values.title;
+		if (values.state) issue.state = values.state;
+		return { issues: [issue], comments: values.body ? [{ id: 1, issue_id: 3, body: values.body }] : [] };
+	});
+	await user.type(screen.getByLabelText("Issue title"), "Failing build");
+	await user.click(screen.getByText("Open issue"));
+	await user.type(screen.getByLabelText("Comment on #3"), "Resolved");
+	await user.click(screen.getByText("Comment"));
+	expect(screen.getByText("Resolved")).toBeVisible();
+	await user.click(screen.getByText("Close issue"));
+	expect(screen.getByText(/Failing build.*closed/)).toBeVisible();
+});
+
+test("owner records a commit on a new branch and confirms removal", async () => {
+	const branches = [{ id: 1, name: "main" }];
+	const user = await records((url, data) => {
+		if (data.name) branches.push({ id: 2, name: data.name });
+		if (url.endsWith("/branches/2")) branches.pop();
+		return { branches, commits: data.message ? [{ ...data, id: 1 }] : [] };
+	});
+	await user.click(screen.getByText(/Branches \(/));
+	expect(screen.queryByText("Delete main")).toBeNull();
+	await user.type(screen.getByLabelText("Branch name"), "dev");
+	await user.click(screen.getByText("Create branch"));
+	await user.selectOptions(screen.getByLabelText("Commit branch"), "dev");
+	await user.type(screen.getByLabelText("Commit message"), "Polish");
+	await user.click(screen.getByText("Record commit"));
+	expect(screen.getByText("Polish")).toBeVisible();
+	await user.click(screen.getByText("Delete dev"));
+	await user.click(screen.getByText("Confirm removal"));
+	expect(screen.queryByText("Delete dev")).toBeNull();
+});
+
+test("open and merge between distinct branches", async () => {
+	const pull = { state: "open", id: 1 };
+	const user = await records((_, data) => ({ pulls: [Object.assign(pull, data)] }), { branches: [{ id: 1, name: "main" }, { id: 2, name: "dev" }] });
+	await user.click(screen.getByText(/Pull requests/));
+	await user.type(screen.getByLabelText("Request title"), "Fix");
+	await user.click(screen.getByText("Open pull request"));
+	expect(screen.getByText(/dev.*main/)).toBeVisible();
+	await user.click(screen.getByText("Merge"));
+	expect(screen.getByText(/Fix.*merged/)).toBeVisible();
+	expect(screen.queryByText("Merge")).toBeNull();
+});
+
+test("publish release displays tag and notes", async () => {
+	const user = await records((_, data) => ({ releases: [{ id: 1, ...data }] }));
+	await user.click(screen.getByText(/Releases/));
+	await user.type(screen.getByLabelText("Version tag"), "v1");
+	await user.type(screen.getByLabelText("Release title"), "First");
+	await user.type(screen.getByLabelText("Release notes"), "Stable");
+	await user.click(screen.getByText("Publish release"));
+	expect(screen.getByText(/v1.*First/)).toBeVisible();
+	expect(screen.getByText("Stable")).toBeVisible();
+});
+
+test("activity links to the recorded project", async () => {
+	openPage("/overview", false, () => [], [{ id: 3, username: "Ada", name: "Tools", action: "opened issue", projectId: 9 }]);
+	expect((await screen.findByText("Ada opened issue")).closest("a")).toHaveAttribute("href", "/project/9");
 });
