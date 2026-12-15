@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate, NavLink, useLocation, useNavigate } from "react-router";
 
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 function LoginPage() {
 	const [identifier, setIdentifier] = useState("");

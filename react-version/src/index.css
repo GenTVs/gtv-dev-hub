@@ -903,3 +903,18 @@ Responsive Layout
 		flex-direction: column;
 	}
 }
+dialog.modal {
+	margin: auto;
+	color: inherit;
+	max-width: 94vw;
+	max-height: 90vh;
+	overflow: auto;
+}
+
+dialog::backdrop {
+	background: #010409ba;
+}
+
+[role="alert"] {
+	color: #ff928c;
+}

@@ -11,7 +11,6 @@ import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 import ActivityPanel from "./components/ActivityPanel";
 import ProjectModal from "./components/ProjectModal";
-import EditProjectModal from "./components/EditProjectModal";
 
 import OverviewPage from "./pages/OverviewPage";
 import ProjectsPage from "./pages/ProjectsPage";
@@ -25,7 +24,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ProfilePage from "./pages/ProfilePage";
 
-import { useAuth } from "./context/AuthContext";
+import { useAuth } from "./context/useAuth";
 
 import {
 	createProject,
@@ -35,12 +34,20 @@ import {
 } from "./services/projectsApi";
 
 function App() {
+	const { user, isAuthLoading } = useAuth();
+
+	if (isAuthLoading) return <p role="status">Checking authentication...</p>;
+	return <Dashboard key={user?.id ?? "guest"} />;
+}
+
+function Dashboard() {
 	const [projects, setProjects] = useState([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [loadError, setLoadError] = useState("");
 	const [loadAttempt, setLoadAttempt] = useState(0);
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [editingProject, setEditingProject] = useState(null);
+	const [deleting, setDeleting] = useState(null);
 
 	const [searchInput, setSearchInput] = useState("");
 	const [searchQuery, setSearchQuery] = useState("");
@@ -61,7 +68,8 @@ function App() {
 		if (isAuthLoading) {
 			return;
 		}
-		
+
+		let active = true;
 		async function loadProjectsFromApi() {
 			setIsLoading(true);
 			setLoadError("");
@@ -69,16 +77,16 @@ function App() {
 			try {
 				const projectData = await getProjects();
 
-				setProjects(projectData);
-			} catch (error) {
-				console.error("Failed to load projects from API:", error);
-				setLoadError("Unable to connect to the backend API.");
+				if (active) setProjects(projectData);
+			} catch {
+				if (active) setLoadError("Unable to connect to the backend API.");
 			} finally {
-				setIsLoading(false);
+				if (active) setIsLoading(false);
 			}
 		}
 
 		loadProjectsFromApi();
+		return () => { active = false; };
 	}, [loadAttempt, isAuthLoading, user?.id]);
 
 	function handleRetryProjects() {
@@ -119,57 +127,18 @@ function App() {
 	=========================
 	*/
 
-	async function handleCreateProject(projectData) {
-		try {
-			const createdProject = await createProject(projectData);
-
-			setProjects((currentProjects) => [createdProject, ...currentProjects]);
-			setIsModalOpen(false);
-		} catch (error) {
-			console.error("Failed to create project through API:", error);
-			alert(error.message);
-		}
+	async function handleSave(data) {
+		const saved = editingProject ? await updateProjectFromApi(editingProject.id, data) : await createProject(data);
+		setProjects((items) => [saved, ...items.filter((item) => item.id !== saved.id)]);
+		setEditingProject(null);
+		setIsModalOpen(false);
+		navigate("/project/" + saved.id);
 	}
 
-	async function handleDeleteProject(projectId) {
-		const confirmed = window.confirm("Are you sure you want to delete this project?");
-
-		if (!confirmed) {
-			return;
-		}
-
-		try {
-			await deleteProjectFromApi(projectId);
-
-			setProjects((currentProjects) => currentProjects.filter((project) => project.id !== projectId));
-
-			if (location.pathname === `/project/${projectId}`) {
-				navigate("/projects");
-			}
-		} catch (error) {
-			console.error("Failed to delete project through API:", error);
-			alert(error.message);
-		}
-	}
-
-	async function handleUpdateProject(updatedProject) {
-		try {
-			const savedProject = await updateProjectFromApi(updatedProject.id, {
-				name: updatedProject.name,
-				description: updatedProject.description,
-				language: updatedProject.language,
-				status: updatedProject.status,
-				visibility: updatedProject.visibility,
-				stars: updatedProject.stars,
-				forks: updatedProject.forks
-			});
-
-			setProjects((currentProjects) => [savedProject, ...currentProjects.filter((project) => project.id !== savedProject.id)]);
-			setEditingProject(null);
-		} catch (error) {
-			console.error("Failed to update project through API:", error);
-			alert(error.message);
-		}
+	async function handleDelete() {
+		await deleteProjectFromApi(deleting);
+		setProjects((items) => items.filter((item) => item.id !== deleting));
+		setDeleting(null);
 	}
 
 	function handleSelectProject(project) {
@@ -253,7 +222,7 @@ function App() {
 									<OverviewPage
 										projects={projects}
 										onOpenCreateModal={handleOpenCreateModal}
-										onDeleteProject={handleDeleteProject}
+										onDeleteProject={setDeleting}
 										onSelectProject={handleSelectProject}
 										currentUser={user}
 									/>
@@ -271,7 +240,7 @@ function App() {
 										onStatusFilterChange={setStatusFilter}
 										onClearSearch={handleClearSearch}
 										onOpenCreateModal={handleOpenCreateModal}
-										onDeleteProject={handleDeleteProject}
+										onDeleteProject={setDeleting}
 										onSelectProject={handleSelectProject}
 										currentUser={user}
 									/>
@@ -312,18 +281,16 @@ function App() {
 				<ActivityPanel />
 			</main>
 
-			{isModalOpen && (
+			{(isModalOpen || editingProject || deleting) && (
 				<ProjectModal
-					onCreateProject={handleCreateProject}
-					onClose={() => setIsModalOpen(false)}
-				/>
-			)}
-
-			{editingProject && (
-				<EditProjectModal
 					project={editingProject}
-					onUpdateProject={handleUpdateProject}
-					onClose={() => setEditingProject(null)}
+					deleteName={projects.find((item) => item.id === deleting)?.name}
+					onSave={deleting ? handleDelete : handleSave}
+					onClose={() => {
+						setEditingProject(null);
+						setDeleting(null);
+						setIsModalOpen(false);
+					}}
 				/>
 			)}
 		</div>

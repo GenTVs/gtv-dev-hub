@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate, NavLink, useNavigate } from "react-router";
 
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 function RegisterPage() {
 	const [username, setUsername] = useState("");

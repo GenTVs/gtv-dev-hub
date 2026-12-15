@@ -1,40 +1,28 @@
-import {
-	createContext,
-	useContext,
-	useEffect,
-	useState,
-} from "react";
+import { useEffect, useState } from "react";
 
 import { getCurrentUser, loginUser, registerUser } from "../services/authApi";
 import { getAuthToken, removeAuthToken, saveAuthToken } from "../utils/authStorage";
 
-const AuthContext = createContext(null);
+import { AuthContext } from "./useAuth";
 
 export function AuthProvider({ children }) {
 	const [user, setUser] = useState(null);
 	const [token, setToken] = useState(getAuthToken);
-	const [isAuthLoading, setIsAuthLoading] = useState(true);
+	const [isAuthLoading, setIsAuthLoading] = useState(Boolean(token));
 
 	useEffect(() => {
-		if (!token) {
-			setUser(null);
-			setIsAuthLoading(false);
-			return;
-		}
+		if (!token || user) return;
 
 		let isActive = true;
 
 		async function restoreAuthentication() {
-			setIsAuthLoading(true);
-
 			try {
 				const currentUser = await getCurrentUser(token);
 
 				if (isActive) {
 					setUser(currentUser);
 				}
-			} catch (error) {
-				console.error("Failed to restore authentication:", error);
+			} catch {
 
 				if (isActive) {
 					removeAuthToken();
@@ -53,7 +41,7 @@ export function AuthProvider({ children }) {
 		return () => {
 			isActive = false;
 		};
-	}, [token]);
+	}, [token, user]);
 
 	async function login(credentials) {
 		const data = await loginUser(credentials);
@@ -95,14 +83,4 @@ export function AuthProvider({ children }) {
 			{children}
 		</AuthContext.Provider>
 	);
-}
-
-export function useAuth() {
-	const context = useContext(AuthContext);
-
-	if (!context) {
-		throw new Error("useAuth must be used inside AuthProvider.");
-	}
-
-	return context;
 }
