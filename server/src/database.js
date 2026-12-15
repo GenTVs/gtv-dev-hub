@@ -29,6 +29,17 @@ Initialize Database
 */
 
 function initializeDatabase() {
+	database.exec("BEGIN IMMEDIATE");
+	try {
+		migrate();
+		database.exec("COMMIT");
+	} catch (error) {
+		database.exec("ROLLBACK");
+		throw error;
+	}
+}
+
+function migrate() {
 	database.exec(`
 		CREATE TABLE IF NOT EXISTS users (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -37,7 +48,7 @@ function initializeDatabase() {
 			password_hash TEXT NOT NULL,
 			created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 		) STRICT;
-		 
+
 		CREATE TABLE IF NOT EXISTS projects (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL,
@@ -61,8 +72,6 @@ function initializeDatabase() {
 			ALTER TABLE projects
 			ADD COLUMN owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL;
 		`);
-
-		console.log("Database migration applied: projects.owner_id added.");
 	}
 
 	database.exec(`

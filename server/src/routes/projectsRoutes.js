@@ -69,7 +69,7 @@ router.get("/", optionalAuthenticate, (req, res) => {
 
 /*
 =========================
-Get Project By ID
+Recent activity and project details
 =========================
 */
 

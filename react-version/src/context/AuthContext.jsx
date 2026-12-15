@@ -23,7 +23,6 @@ export function AuthProvider({ children }) {
 					setUser(currentUser);
 				}
 			} catch {
-
 				if (isActive) {
 					removeAuthToken();
 					setToken(null);
@@ -42,6 +41,19 @@ export function AuthProvider({ children }) {
 			isActive = false;
 		};
 	}, [token, user]);
+
+	useEffect(() => {
+		function syncSession() {
+			if (token !== getAuthToken()) window.location.reload();
+		}
+
+		window.addEventListener("sessionExpired", logout);
+		window.addEventListener("storage", syncSession);
+		return () => {
+			window.removeEventListener("sessionExpired", logout);
+			window.removeEventListener("storage", syncSession);
+		};
+	}, [token]);
 
 	async function login(credentials) {
 		const data = await loginUser(credentials);

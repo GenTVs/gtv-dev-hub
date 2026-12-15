@@ -1,42 +1,12 @@
-# GTV Dev Hub React Frontend
+# GTV Dev Hub frontend 1.0.0
 
-This folder contains the React + Vite frontend for GTV Dev Hub.
+The React and Vite client uses HashRouter and the local Express API. See the [root setup guide](../README.md) for the backend and release scope.
 
-## Features
+Use Node.js 24. From this directory run `npm ci` and `npm run dev`. Start the API separately. The default base is `http://localhost:3000/api`. To override it, set `VITE_API_BASE_URL` in `.env.development` or at build time. Vite variables are public.
 
-- React component architecture
-- HashRouter navigation
-- Project overview, listing, and detail pages
-- Search and status filters
-- Create and edit project modals
-- Persistent CRUD through the Express API
-- Loading, error, and Retry states
-- Human-readable project timestamps
-- Configurable backend URL through Vite environment variables
-- Login and registration pages
-- Persistent authentication
-- Protected profile page
-- Ownership-aware project controls
-- Public and Private projects
-- Automatic project refresh after login/logout
+- `npm test` runs Vitest and Testing Library in jsdom.
+- `npm run lint` checks the frontend with ESLint.
+- `npm run build` writes the production client to `dist/`.
+- `npm run preview` serves that build locally.
 
-## Development
-
-```cmd
-npm install
-npm run dev
-```
-
-The frontend requires the GTV Dev Hub backend API.
-
-Create `.env.development` when needed:
-
-```env
-VITE_API_BASE_URL=http://localhost:3000/api
-```
-
-## Production Build
-
-```cmd
-npm run build
-```
+Routes include `/#/overview`, `/#/projects`, `/#/project/:projectId`, `/#/login` and `/#/register`. Profile and Stars require a session. Project details include the README and collaboration records.

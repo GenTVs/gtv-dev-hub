@@ -25,7 +25,8 @@ function openPage(path, signedIn = false, api = () => [], events = []) {
 		if (url.endsWith("/activity")) return Response.json(events);
 		if (url.endsWith("/auth/me")) return Response.json(account);
 		if (url.includes("/auth/")) return Response.json({ user: account, token: "fixture" });
-		return Response.json(await api(url, options));
+		const result = await api(url, options);
+		return result instanceof Response ? result : Response.json(result);
 	}));
 	render(<MemoryRouter initialEntries={[path]}><AuthProvider><App /></AuthProvider></MemoryRouter>);
 	return userEvent.setup();
@@ -77,7 +78,7 @@ test("public project is readable without owner permissions", async () => {
 });
 
 test("create sends user-selected visibility and language", async () => {
-	const user = openPage("/projects", true, (_, options) => options.method ? project : []);
+	const user = openPage("/projects", true, (_, options) => options.method === "POST" ? project : []);
 	await user.click(await screen.findByText("New Project"));
 	await user.type(screen.getByLabelText("Project name"), project.name);
 	await user.clear(screen.getByLabelText("Language"));
@@ -120,7 +121,16 @@ test("fork opens the owned copy with a parent link", async () => {
 async function records(change, initial = {}) {
 	const user = openPage("/project/1", true, (url, options) => {
 		if (url.endsWith("/projects")) return [project];
-		return { issues: [], comments: [], branches: [{ id: 1, name: "main" }], commits: [], pulls: [], releases: [], ...initial, ...(options.method === "GET" ? {} : change(url, JSON.parse(options.body ?? "{}"))) };
+		return {
+			issues: [],
+			comments: [],
+			branches: [{ id: 1, name: "main" }],
+			commits: [],
+			pulls: [],
+			releases: [],
+			...initial,
+			...(options.method === "GET" ? {} : change(url, JSON.parse(options.body ?? "{}")))
+		};
 	});
 	await user.click(await screen.findByText("View issues, branches, commits, pull requests and releases"));
 	await screen.findByText(/Issues \(/);
@@ -216,4 +226,20 @@ test("an API failure is recoverable without reloading", async () => {
 	fail = false;
 	await user.click(screen.getByText("Retry"));
 	expect(await screen.findByText("No projects found.")).toBeVisible();
+});
+
+test("an expired session clears stored credentials and returns to public projects", async () => {
+	openPage("/projects", true, (_, options) => options.headers.Authorization ? Response.json({ message: "Expired" }, { status: 401 }) : []);
+	await screen.findByText("No projects found.");
+	expect(getAuthToken()).toBeNull();
+	expect(screen.getByText("Login")).toBeVisible();
+});
+
+test("failed save keeps the dialog and draft open", async () => {
+	const user = openPage("/projects", true, (_, options) => options.method === "POST" ? Response.json({ message: "Too long" }, { status: 413 }) : []);
+	await user.click(await screen.findByText("New Project"));
+	await user.type(screen.getByLabelText("Project name"), "Draft");
+	await user.click(screen.getByText("Create"));
+	expect(await screen.findByRole("alert")).toHaveTextContent("Too long");
+	expect(screen.getByLabelText("Project name")).toHaveValue("Draft");
 });

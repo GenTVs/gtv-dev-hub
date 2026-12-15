@@ -20,7 +20,14 @@ function workspace(id) {
 	`).all(id);
 	const pulls = database.prepare("SELECT * FROM pulls WHERE project_id = ? ORDER BY id DESC").all(id);
 	const releases = database.prepare("SELECT * FROM releases WHERE project_id = ? ORDER BY id DESC").all(id);
-	return { issues, comments, branches, commits, pulls, releases };
+	return {
+		issues,
+		comments,
+		branches,
+		commits,
+		pulls,
+		releases
+	};
 }
 
 router.get("/workspace", (req, res) => res.json(workspace(req.project.id)));

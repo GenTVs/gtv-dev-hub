@@ -1,218 +1,111 @@
-# GTV Dev Hub
+# GTV Dev Hub 1.0.0
 
-GTV Dev Hub is a GitHub-inspired developer dashboard for managing GTV Community projects, bots, tools, and experiments.
+**Classic Core / Final feature release**
+Feature development is frozen. Maintenance is limited to critical bug fixes.
 
-The project began as a Vanilla JavaScript prototype, was rebuilt with React and Vite, upgraded with React Router, and now includes a persistent Express and SQLite backend.
+GTV Dev Hub is a small educational dashboard built with React, Vite, React Router (HashRouter), Express and SQLite. The active application lives in `react-version/` and `server/`. The root HTML, vanilla JavaScript in `src/` and `reference/` are retained for project history and have no role in the release build.
 
-## Current Status
+## Run locally
 
-**Phase 5 is complete.**
+Use Node.js 24 (verified on 24.8.0) and npm. Node may warn that the built-in SQLite module is experimental. From the repository root, open two terminals.
 
-GTV Dev Hub now supports authenticated users, persistent login, project ownership, Public and Private projects, and owner-only project modification.
+### API
 
-## Features
-
-### React Frontend
-
-- React + Vite component architecture
-- `HashRouter` navigation
-- Overview, projects, project detail, stars, settings, profile, and 404 routes
-- Project search and status filters
-- Create and edit project modals
-- Persistent create, read, update, and delete operations
-- Loading, backend-error, and Retry states
-- Human-readable project timestamps
-- Responsive desktop and mobile layouts
-- Configurable API URL through Vite environment variables
-
-### Express Backend
-
-- Node.js and Express REST API
-- SQLite database using `node:sqlite`
-- Automatic database and table initialization
-- Reusable database seed script
-- Prepared SQLite statements
-- Project data validation
-- CORS support
-- Modular project routes
-- JSON 404 responses
-- Malformed JSON and global server error handling
-
-### Authentication and Ownership
-
-- User registration and login
-- Secure password hashing with scrypt
-- JWT authentication
-- Persistent frontend login
-- Protected profile route
-- User-owned projects
-- Public and Private project visibility
-- Owner-only project updates and deletion
-- Legacy projects preserved as read-only data
-
-## Frontend Routes
-
-| Route | Description |
-| --- | --- |
-| `/#/overview` | Main dashboard |
-| `/#/projects` | Searchable and filterable project list |
-| `/#/project/:projectId` | Individual project details |
-| `/#/stars` | Starred projects placeholder |
-| `/#/settings` | Settings placeholder |
-| `/#/profile` | Profile placeholder |
-
-## REST API
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/api/health` | Check API health |
-| `GET` | `/api/projects` | Retrieve all projects |
-| `GET` | `/api/projects/:projectId` | Retrieve one project |
-| `POST` | `/api/projects` | Create a project |
-| `PUT` | `/api/projects/:projectId` | Update a project |
-| `DELETE` | `/api/projects/:projectId` | Delete a project |
-| `POST` | `/api/auth/register` | Register a user |
-| `POST` | `/api/auth/login` | Log in |
-| `GET` | `/api/auth/me` | Retrieve the authenticated user |
-
-## Project Structure
-
-```text
-gtv-dev-hub/
-├── react-version/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   └── utils/
-│   ├── .env.example
-│   └── package.json
-├── server/
-│   ├── data/
-│   ├── src/
-│   │   ├── routes/
-│   │   │   └── projectsRoutes.js
-│   │   ├── database.js
-│   │   ├── seed.js
-│   │   └── server.js
-│   └── package.json
-├── src/
-└── README.md
-```
-
-The original Vanilla JavaScript version remains in the repository root, while the current React application is inside `react-version/`.
-
-## Getting Started
-
-The project was developed with Node.js `v24.3.0`. Use a recent Node.js version that supports `node:sqlite`.
-
-### 1. Clone the Repository
-
-```cmd
-git clone https://github.com/GenTVs/gtv-dev-hub.git
-cd gtv-dev-hub
-```
-
-### 2. Start the Backend
-
-```cmd
+```sh
 cd server
-npm install
-npm run seed
+npm ci
+```
+
+Copy `.env.example` to `.env.development` only if you do not already have local configuration. Set `JWT_SECRET` to a unique random secret of at least 32 characters using a password manager. Keep it private and stable. Startup requires this value. The token lifetime defaults to seven days and can be set with `JWT_EXPIRES_IN`.
+
+```sh
 npm run dev
 ```
 
-The API runs at:
+The default health endpoint is [localhost:3000/api/health](http://localhost:3000/api/health). Use `npm start` for normal startup without watch mode. Set `PORT` to override the port.
 
-```text
-http://localhost:3000
-```
+SQLite opens `server/data/gtv-dev-hub.db` by default. An optional `DATABASE_PATH` overrides the file relative to the server working directory. Back up an existing file with the server stopped before upgrading. Startup applies additive migrations in a transaction. No reset is needed.
 
-### 3. Start the React Frontend
+Optional `npm run seed` inserts legacy examples only when the project table is empty. It reads the same local configuration. Ownerless private examples stay hidden.
 
-Open a second terminal from the repository root:
+### Frontend
 
-```cmd
+```sh
 cd react-version
-npm install
-copy .env.example .env.development
+npm ci
 npm run dev
 ```
 
-The frontend normally runs at:
+Open [localhost:5173](http://localhost:5173) or the URL printed by Vite. The default API base is `http://localhost:3000/api`. To change it, set `VITE_API_BASE_URL` in the frontend's ignored `.env.development` or in the build environment. Include `/api` and omit the trailing slash. Vite variables are public browser configuration. Never put secrets there.
 
-```text
-http://localhost:5173
-```
+## Using Classic Core
 
-The local environment file should contain:
+- Explore projects by name, owner, description or language. Press Enter to search and filter by status.
+- Register or log in with a username or email. Profile lists your projects and links to Stars. Logout clears the browser session.
+- Create a project with a language, description, status, visibility and plain-text README. Use its detail page to edit. Delete from a project card after confirmation.
+- Star or unstar from project details. A fork creates an independent owned copy of the metadata and README with a fresh main branch. The initial visibility matches the source.
+- Open the records panel on a project to read issues, branches, commit history, pull requests and releases. Refresh records for changes by other users.
+- The dashboard shows up to 12 recent events for projects visible to you. Deleting a project removes its records and activity. Copies retain their content and lose the parent link.
 
-```env
-VITE_API_BASE_URL=http://localhost:3000/api
-```
+### Access and data model
 
-## Available Scripts
-
-### Backend
-
-| Command | Description |
+| Action | Access |
 | --- | --- |
-| `npm run dev` | Start the API with automatic restart |
-| `npm start` | Start the API normally |
-| `npm run seed` | Insert the starter projects into an empty database |
-| `npm test` | Run the automated API test suite |
+| Read projects and records | Everyone for public projects, owner only for private projects |
+| Star and fork | Signed-in readers, including readers of public legacy projects |
+| Open issues and comment | Signed-in readers of owned projects |
+| Close or reopen issues | Issue author or project owner |
+| Edit, delete, manage branches, record commits, manage pull requests and publish tags | Project owner only |
 
-### React Frontend
+Public legacy projects are read-only. Ownerless private rows remain stored and inaccessible. Hidden projects return 404. Public forks remain independent if the source later becomes private. Fork counts and parent links respect current visibility.
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Create a production build |
-| `npm run preview` | Preview the production build locally |
+The migration adds `readme` and nullable `parent_id` to projects. Existing manual star and fork values remain stored for compatibility. Display counts come from unique user/project pairs in `stars` and visible child projects. Other tables are `issues`, `comments`, `branches`, `commits`, `pulls`, `releases` and `activity`.
 
-## Automated Testing
+Each project receives a protected `main` branch. Branches used by open requests must be kept until those requests close or merge. Commit records retain branch names after branch deletion. Pull requests use two distinct branches of the same project. Merge records one target-branch commit in the same transaction. Closed and merged requests are final. Release tags are unique per project.
 
-The Express API includes automated integration tests using Node.js's built-in test runner, Supertest, and an isolated in-memory SQLite database.
+## REST reference
 
-The test suite covers:
+All paths below are relative to `/api`. Send JSON and use the Bearer authorization header for authenticated requests. Responses never include password hashes. The JSON request limit is 100 KB.
 
-- API health checks
-- Project listing and retrieval
-- Missing and invalid project IDs
-- Unknown API routes
-- Project validation
-- Full create, read, update, and delete lifecycle
-- Malformed JSON requests
-- Invalid status and visibility values
-- Invalid star and fork counts
-- Authentication lifecycle
-- Registration validation
-- Login validation
-- Project ownership
-- Private prject visibility
-- Unauthorized project mutations
-- Legacy project protection
-- Password-hash response protection
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Health check |
+| POST | `/auth/register`, `/auth/login` | Create a session |
+| GET | `/auth/me` | Current account |
+| GET, POST | `/projects` | Visible projects or create |
+| GET, PUT, DELETE | `/projects/:id` | Read, update or delete |
+| GET | `/projects/activity` | Recent visible events |
 
-Run the test suite from the `server/` folder:
+The remaining routes are relative to `/api/projects/:id`.
 
-```cmd
-npm test
+| Method | Path | Purpose |
+| --- | --- | --- |
+| PUT, DELETE | `/star` | Star or unstar |
+| POST | `/fork` | Create a copy |
+| GET | `/workspace` | All project records |
+| POST | `/issues`, `/issues/:number/comments` | Open issue or comment |
+| PATCH | `/issues/:number` | Set state to open or closed |
+| POST, DELETE | `/branches`, `/branches/:number` | Create or delete a branch |
+| POST | `/commits` | Record branch and message |
+| POST, PATCH | `/pulls`, `/pulls/:number` | Open a request or set state to merged or closed |
+| POST | `/releases` | Publish tag, title and notes |
+
+## Verification
+
+From the repository root after installing both packages, run the following commands.
+
+```sh
+npm --prefix server test
+npm --prefix react-version test
+npm --prefix react-version run lint
+npm --prefix react-version run build
+git diff --check
 ```
 
-## Project Evolution
+Backend tests use Node's test runner, Supertest and isolated in-memory databases. Frontend tests use Vitest, jsdom, React Testing Library, jest-dom and user-event. The production output is `react-version/dist/`. Run `npm --prefix react-version run preview` with the API running to review it.
 
-- **Phase 1** - Vanilla JavaScript frontend prototype
-- **Phase 2** - Vanilla JavaScript architecture refactor
-- **Phase 3** - React + Vite rebuild
-- **Phase 4A** - React Router and HashRouter upgrade
-- **Phase 4B** - Express REST API, SQLite database, and persistent frontend CRUD
-- **Phase 4C** - Automated REST API testing with `node:test`, Supertest, and in-memory SQLite
-- **Phase 5** - Authentication, persistent user sessions, project ownership, and Private/Public permissions
+## Boundaries
 
-## Possible Next Steps
+This is a local educational application. JWTs are stored in browser local storage and signed using HS256. Passwords use scrypt. Logout removes the local token. A previously issued token remains valid until expiry. The development API permits cross-origin requests. Use trusted local environments.
 
-- Automated frontend tests
-- PostgreSQL migration
-- Backend and frontend deployment
-- Improved form validation and notifications
+Projects and their records load without pagination. The application models collaboration with database records only. It has no Git transport, file storage, source merge engine, binary releases, external GitHub dependency or AI integration.
